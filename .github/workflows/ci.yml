@@ -401,7 +401,7 @@ jobs:
             TSanTests.log
           if-no-files-found: ignore
 
-  # Dead-code detection (#21). Periphery compiles the app, so it stays on the
+  # Dead-code detection (#21). Xcode indexes the app and tests, so it stays on the
   # nightly/manual macOS lane like the build job. This is release-blocking: the
   # repository has a clean strict baseline, and unexplained production dead code
   # must be fixed or explicitly documented in the repository configuration.
@@ -432,4 +432,4 @@ jobs:
           ./periphery version
 
       - name: Scan for unused code
-        run: ./periphery scan --strict --disable-update-check
+        run: scripts/check-dead-code.sh ./periphery

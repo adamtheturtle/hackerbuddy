@@ -25,11 +25,8 @@ struct RankBuddyApp: App {
     @State private var commandContext = AppCommandContext()
     /// Account-aware favourites, shared with the lists and the palette (#25).
     @State private var favorites: FavoritesStore
-    /// Mirrors favourites to iCloud when the capability is present; nil in demo mode (#22).
-    @State private var favoritesSync: FavoritesSyncCoordinator?
-    @State private var savedSearchSync: SavedSearchSyncCoordinator?
-    @State private var preferenceSync: PreferenceSyncCoordinator?
-    @State private var recentActivitySync: RecentActivitySyncCoordinator?
+    /// Keep the coordinators started at launch alive for the app's lifetime.
+    private let syncServices: ApplicationSyncServices
     /// The user's chosen appearance (General settings), applied to the main window.
     @AppStorage(AppAppearance.defaultsKey) private var appearance: AppAppearance = .system
     /// Where the app shows itself — Dock, Menu Bar, or both (#66). Drives the activation policy
@@ -55,11 +52,7 @@ struct RankBuddyApp: App {
         // Demo mode keeps favourites in-memory so it never reads or writes real favourites.
         let favorites = FavoritesStore(isTesting: isDemo)
         _favorites = State(initialValue: favorites)
-        let syncServices = Self.makeSyncServices(isDemo: isDemo, store: store, favorites: favorites)
-        _favoritesSync = State(initialValue: syncServices.favorites)
-        _savedSearchSync = State(initialValue: syncServices.savedSearches)
-        _preferenceSync = State(initialValue: syncServices.preferences)
-        _recentActivitySync = State(initialValue: syncServices.recentActivity)
+        syncServices = Self.makeSyncServices(isDemo: isDemo, store: store, favorites: favorites)
         let health = AccountHealthMonitor()
         _health = State(initialValue: health)
         ApplicationStartup.start(
