@@ -282,12 +282,12 @@ jobs:
           # first for both frameworks and dylibs, outside the shipping app.
           platform="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"
           debug=DerivedData/Build/Products/Debug
-          # Keep the Foundation and other Swift Testing overlays on that same version.
-          for framework in "$platform"/Library/Frameworks/{Testing,_Testing_*}.framework; do
+          # The Swift XCTest bridge and XCTestCore reference private symbols
+          # in each other and Testing. Keep the platform test runtime together.
+          for framework in "$platform"/Library/Frameworks/{Testing,_Testing_*,XCTest,XCUIAutomation}.framework \
+                           "$platform"/Library/PrivateFrameworks/{XCTestCore,XCTestSupport,XCTAutomationSupport}.framework; do
             ditto "$framework" "$debug/$(basename "$framework")"
           done
-          # Xcode 26.3's XCTest bridge calls a removed Testing.Clock symbol.
-          # Package the matching bridge alongside the Swift Testing overlays.
           cp "$platform/usr/lib/"{lib_TestingInterop,libXCTestSwiftSupport}.dylib "$debug/"
           # Preserve executable bits and framework symlinks across upload.
           tar -czf full-test-products.tar.gz -C DerivedData/Build/Products .
