@@ -57,7 +57,7 @@ The packaging script expands Xcode entitlement placeholders and validates the pr
 It embeds that profile before signing the app, including its team and application identifiers.
 It signs nested Sparkle code before the app, signs the DMG, requires accepted notarization, staples the DMG, and checks both the app and DMG with Gatekeeper.
 Before publication, `scripts/check-dmg-launch.sh` verifies both signatures and asks Launch Services to open the read-only image’s copy in demo mode.
-The check verifies the new process and its bundle path before terminating it.
+The check verifies the new process and its bundle path before it stops the app.
 It requires a logged-in macOS GUI session and fails if the app exits early or fails to finish launching within 30 seconds.
 
 After notarization, `scripts/generate-appcast.sh` selects the resolved Sparkle version and verifies its tool archive against a pinned official SHA-256 before extracting it or writing the signing key.
