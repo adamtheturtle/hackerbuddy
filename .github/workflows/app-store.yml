@@ -11,9 +11,9 @@ on:
         type: boolean
         default: false
       version:
-        description: Marketing version for an uploaded build
+        description: Marketing version to sign and verify
         type: string
-        default: 1.0.0
+        default: 1.1.3
 
 permissions:
   contents: read
@@ -25,6 +25,7 @@ concurrency:
 jobs:
   validate:
     name: Validate Sparkle-free store build
+    if: github.event_name != 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
@@ -74,137 +75,73 @@ jobs:
             exit 1
           fi
 
-  upload:
-    name: Archive and upload
-    if: github.event_name == 'workflow_dispatch' && inputs.upload
-    needs: validate
+  package:
+    name: Sign and verify App Store installer
+    if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Select Xcode
         run: |
           sudo xcode-select -s /Applications/Xcode_27.app
           xcodebuild -version
 
-      - name: Validate required secrets
+      - name: Archive the Store target
         env:
-          CERTIFICATE: ${{ secrets.APPLE_DISTRIBUTION_CERT_P12_BASE64 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERT_PASSWORD }}
-          PROFILE: ${{ secrets.APP_STORE_PROVISIONING_PROFILE_BASE64 }}
-          PROFILE_NAME: ${{ secrets.APP_STORE_PROVISIONING_PROFILE_NAME }}
-          ASC_KEY: ${{ secrets.ASC_KEY }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MARKETING_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          for name in CERTIFICATE CERTIFICATE_PASSWORD PROFILE PROFILE_NAME \
-            ASC_KEY ASC_KEY_ID ASC_ISSUER_ID; do
-            test -n "${!name}" || { echo "::error::$name is required"; exit 1; }
-          done
+          build="$(git rev-list --count HEAD)"
+          scripts/validate-release-version.sh "$MARKETING_VERSION" "$build" "v$MARKETING_VERSION"
+          scripts/run-xcodebuild.sh AppStoreArchive.log archive \
+            -quiet -showBuildTimingSummary \
+            -project rankbuddy-macos.xcodeproj -scheme RankBuddy-AppStore \
+            -configuration Release -destination 'generic/platform=macOS' \
+            -archivePath "$RUNNER_TEMP/RankBuddy.xcarchive" \
+            -resultBundlePath AppStoreArchive.xcresult \
+            -onlyUsePackageVersionsFromResolvedFile \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$build" \
+            CODE_SIGNING_ALLOWED=NO
 
-      - name: Import distribution certificate
-        id: signing_certificate
-        uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c  # v7.2.0
+      - name: Import app and installer identities
+        uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c # v7.2.0
         with:
           p12-file-base64: ${{ secrets.APPLE_DISTRIBUTION_CERT_P12_BASE64 }}
           p12-password: ${{ secrets.APPLE_DISTRIBUTION_CERT_PASSWORD }}
 
-      - name: Install provisioning profile and API key
+      - name: Sign and validate the installer payload
         env:
           PROFILE: ${{ secrets.APP_STORE_PROVISIONING_PROFILE_BASE64 }}
-          ASC_KEY: ${{ secrets.ASC_KEY }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          APP_STORE_PROVISIONING_PROFILE_NAME: ${{ secrets.APP_STORE_PROVISIONING_PROFILE_NAME }}
         run: |
           set -euo pipefail
-          profile_dir="$HOME/Library/MobileDevice/Provisioning Profiles"
-          mkdir -p "$profile_dir"
-          printf '%s' "$PROFILE" | base64 --decode > "$profile_dir/RankBuddy.provisionprofile"
-          printf '%s' "$ASC_KEY" | base64 --decode > "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          chmod 600 "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-
-      - name: Archive
-        env:
-          IDENTITIES: ${{ steps.signing_certificate.outputs.identities }}
-          PROFILE_NAME: ${{ secrets.APP_STORE_PROVISIONING_PROFILE_NAME }}
-          MARKETING_VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          signing_identity="$(jq -er '
-            [.[] | select(.name | startswith("Apple Distribution:"))]
-            | if length == 1 then .[0].hash
-              else error("Expected exactly one Apple Distribution identity; found \(length)")
-              end
-          ' <<< "$IDENTITIES")"
-          build="$(git rev-list --count HEAD)"
-          scripts/validate-release-version.sh "$MARKETING_VERSION" "$build" "v$MARKETING_VERSION"
-          scripts/run-xcodebuild.sh AppStoreArchive.log archive \
-            -quiet \
-            -showBuildTimingSummary \
-            -project rankbuddy-macos.xcodeproj \
-            -scheme RankBuddy-AppStore \
-            -configuration Release \
-            -destination 'generic/platform=macOS' \
-            -archivePath "$RUNNER_TEMP/RankBuddy.xcarchive" \
-            -resultBundlePath AppStoreArchive.xcresult \
-            -onlyUsePackageVersionsFromResolvedFile \
-            MARKETING_VERSION="$MARKETING_VERSION" \
-            CURRENT_PROJECT_VERSION="$build" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="$signing_identity" \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME"
-
-      - name: Validate archive has no Sparkle
-        run: |
-          set -euo pipefail
-          app="$RUNNER_TEMP/RankBuddy.xcarchive/Products/Applications/RankBuddy-AppStore.app"
-          python3 scripts/check_appstore_provisioning.py "$app" \
-            --team 6L9H6Q8CUF --bundle com.adamdangoor.rankbuddy
-          test ! -e "$app/Contents/Frameworks/Sparkle.framework"
-          if nm -gj "$app/Contents/MacOS/RankBuddy-AppStore" \
-            | grep -Eq 'SPU|RankBuddyUpdates|UpdateCheckModel'; then
-            echo "::error::Archived App Store product contains Sparkle/updater symbols"
-            exit 1
-          fi
+          umask 077
+          profile="$RUNNER_TEMP/RankBuddy.provisionprofile"
+          printf '%s' "$PROFILE" | base64 --decode > "$profile"
+          unset PROFILE
+          bash scripts/package-app-store.sh \
+            "$RUNNER_TEMP/RankBuddy.xcarchive/Products/Applications/RankBuddy-AppStore.app" \
+            "$profile" "$RUNNER_TEMP/RankBuddy.pkg"
 
       - name: Upload to App Store Connect
+        if: inputs.upload
         env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          PROFILE_NAME: ${{ secrets.APP_STORE_PROVISIONING_PROFILE_NAME }}
         run: |
           set -euo pipefail
-          export_options="$RUNNER_TEMP/ExportOptions.plist"
-          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' "$export_options"
-          /usr/libexec/PlistBuddy -c 'Add :destination string upload' "$export_options"
-          /usr/libexec/PlistBuddy -c 'Add :signingStyle string manual' "$export_options"
-          /usr/libexec/PlistBuddy -c 'Add :signingCertificate string Apple Distribution' "$export_options"
-          /usr/libexec/PlistBuddy -c 'Add :provisioningProfiles dict' "$export_options"
-          /usr/libexec/PlistBuddy \
-            -c "Add :provisioningProfiles:com.adamdangoor.rankbuddy string $PROFILE_NAME" \
-            "$export_options"
-          scripts/run-xcodebuild.sh AppStoreExport.log -exportArchive \
-            -quiet \
-            -archivePath "$RUNNER_TEMP/RankBuddy.xcarchive" \
-            -exportPath "$RUNNER_TEMP/RankBuddy-AppStore" \
-            -exportOptionsPlist "$export_options" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-
-      - name: Upload failed archive diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: app-store-archive-diagnostics
-          path: |
-            AppStoreArchive.log
-            AppStoreArchive.xcresult
-            AppStoreExport.log
-          if-no-files-found: warn
-          retention-days: 14
+          umask 077
+          export API_PRIVATE_KEYS_DIR
+          API_PRIVATE_KEYS_DIR="$(mktemp -d)"
+          trap 'rm -rf "$API_PRIVATE_KEYS_DIR"' EXIT
+          printf '%s' "${ASC_KEY:?}" | base64 --decode > "$API_PRIVATE_KEYS_DIR/AuthKey_${ASC_KEY_ID:?}.p8"
+          unset ASC_KEY
+          xcrun altool --upload-package "$RUNNER_TEMP/RankBuddy.pkg" \
+            --api-key "$ASC_KEY_ID" --api-issuer "${ASC_ISSUER_ID:?}"
