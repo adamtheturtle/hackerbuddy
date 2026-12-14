@@ -39,20 +39,6 @@ if [[ ! -f "$baseline" ]]; then
   exit 66
 fi
 
-temporary_directory="$(mktemp -d)"
-# SwiftLint recognizes file lists by their .xcfilelist extension.
-module_files="$temporary_directory/shipping.xcfilelist"
-changed_files="$temporary_directory/changed"
-trap 'rm -f "$module_files" "$changed_files"; rmdir "$temporary_directory"' EXIT
-
-# Positional paths are combined with the normal config's `included` roots:
-# a positional app directory also selected the configured test roots.
-# A positional changed file repeated that scope for every import check.
-# Script inputs preserve the intended module and individual-file scopes.
-for source_root in "${analyzer_roots[@]}"; do
-  find "$repo_root/$source_root" -name '*.swift' -print
-done > "$module_files"
-
 diff_base=""
 if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" != "1" ]]; then
   if [[ -n "${SWIFTLINT_ANALYZER_DIFF_BASE:-}" ]]; then
@@ -70,6 +56,32 @@ if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" != "1" ]]; then
 fi
 
 rm -f "$repo_root/swiftlint-analyzer-findings.json"
+# Only an explicit CI comparison can skip the module scan. Compare all
+# shipping roots together, including deletions, configuration and dependencies.
+# Local runs without a base and full import audits always analyze the module.
+if [[ -n "$diff_base" && -n "${SWIFTLINT_ANALYZER_DIFF_BASE:-}" ]] &&
+    git diff --quiet "$diff_base" HEAD -- \
+      rankbuddy-macos \
+      '*.xcconfig' '*.xcodeproj/*' '*.xcworkspace/*' 'Package.*' '*/Package.*' '*.plist' '*.entitlements' \
+      '.swiftlint*' .xcode-version .github/workflows/ci.yml scripts/run-swiftlint-analyzer.sh; then
+  echo "SwiftLint analyzer: shipping sources and analysis inputs are unchanged"
+  exit 0
+fi
+
+temporary_directory="$(mktemp -d)"
+# SwiftLint recognizes file lists by their .xcfilelist extension.
+module_files="$temporary_directory/shipping.xcfilelist"
+changed_files="$temporary_directory/changed"
+trap 'rm -f "$module_files" "$changed_files"; rmdir "$temporary_directory"' EXIT
+
+# Positional paths are combined with the normal config's `included` roots:
+# a positional app directory also selected the configured test roots.
+# A positional changed file repeated that scope for every import check.
+# Script inputs preserve the intended module and individual-file scopes.
+for source_root in "${analyzer_roots[@]}"; do
+  find "$repo_root/$source_root" -name '*.swift' -print
+done > "$module_files"
+
 analyzer_status=0
 SCRIPT_INPUT_FILE_LIST_COUNT=1 SCRIPT_INPUT_FILE_LIST_0="$module_files" \
   "$swiftlint_bin" analyze --use-script-input-file-lists \
@@ -132,10 +144,16 @@ fi
 export SWIFTLINT_ANALYZER_BIN="$swiftlint_bin"
 export SWIFTLINT_ANALYZER_COMPILER_LOG="$compiler_log"
 
+# Parse the compiler log once per batch, preserving exact input paths.
 # shellcheck disable=SC2016 # Variables expand in the nested bash process.
-xargs -0 -n 1 -P "$parallel_jobs" bash -c '
-  SCRIPT_INPUT_FILE_COUNT=1 SCRIPT_INPUT_FILE_0="$PWD/$1" \
-    "$SWIFTLINT_ANALYZER_BIN" analyze --use-script-input-files \
+xargs -0 -n 16 -P "$parallel_jobs" bash -c '
+  export SCRIPT_INPUT_FILE_COUNT="$#"
+  i=0
+  for file in "$@"; do
+    export "SCRIPT_INPUT_FILE_$i=$PWD/$file"
+    i=$((i + 1))
+  done
+  "$SWIFTLINT_ANALYZER_BIN" analyze --use-script-input-files \
     --only-rule unused_import \
     --strict \
     --compiler-log-path "$SWIFTLINT_ANALYZER_COMPILER_LOG" \
