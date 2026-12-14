@@ -57,7 +57,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPKit/",
       "version": {
-        "up-to-next-major-version": "0.5.1",
+        "up-to-next-major-version": "0.6.1",
       },
     }, {
       "kind": "remote",
@@ -87,7 +87,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/HackerRankMCP",
       "version": {
-        "version": "0.5.0",
+        "version": "0.5.1",
       },
     },
   ],
