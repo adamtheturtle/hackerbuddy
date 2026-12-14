@@ -66,7 +66,7 @@ Use Xcode 27.2 or later to work on the project.
   ```sh
   swiftformat . --lint --config .swiftformat  # formatting; ignore parent configs
   swiftlint lint --strict  # fast correctness rules
-  periphery scan --strict  # unused code (nightly/manual CI)
+  scripts/check-dead-code.sh  # unused code (nightly/manual CI)
   ```
 
   Configure the checks in `.swiftformat`, `.swiftlint.yml`, and `.periphery.yml`.
