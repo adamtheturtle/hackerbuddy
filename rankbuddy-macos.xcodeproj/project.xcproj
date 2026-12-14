@@ -15,13 +15,13 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.19.0",
+        "version": "0.19.2",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/CommandPaletteKit",
       "version": {
-        "version": "0.2.2",
+        "version": "0.3.1",
       },
     }, {
       "kind": "remote",
@@ -33,19 +33,19 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/SafeURLKit.git",
       "version": {
-        "version": "0.1.2",
+        "version": "0.2.0",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/FastList",
       "version": {
-        "version": "0.10.1",
+        "version": "0.10.2",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/sparkle-project/Sparkle",
       "version": {
-        "up-to-next-major-version": "2.9.6",
+        "up-to-next-major-version": "2.11.0",
       },
     }, {
       "kind": "remote",
@@ -57,13 +57,13 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPKit/",
       "version": {
-        "up-to-next-major-version": "0.5.1",
+        "up-to-next-major-version": "0.6.1",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPClientInstall",
       "version": {
-        "up-to-next-major-version": "0.4.0",
+        "up-to-next-major-version": "0.4.1",
       },
     }, {
       "kind": "remote",
@@ -75,7 +75,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/PrintableView",
       "version": {
-        "up-to-next-major-version": "0.4.0",
+        "up-to-next-major-version": "0.5.2",
       },
     }, {
       "kind": "remote",
@@ -87,7 +87,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/HackerRankMCP",
       "version": {
-        "version": "0.5.0",
+        "version": "0.5.2",
       },
     },
   ],

@@ -42,6 +42,9 @@ resolved_version="$(jq -er '.pins[] | select(.identity == "sparkle") | .state.ve
     || die "could not resolve Sparkle version from $resolved"
 sparkle_version="${SPARKLE_VERSION:-$resolved_version}"
 case "$sparkle_version" in
+    2.11.0)
+        archive_sha256="34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e"
+        ;;
     2.9.6)
         archive_sha256="52bf9e88cdd972fc0c81501377a880e90d47031bd8ca5462488f843e2609e192"
         ;;

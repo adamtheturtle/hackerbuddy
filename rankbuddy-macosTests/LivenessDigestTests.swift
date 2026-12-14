@@ -176,17 +176,20 @@ struct LivenessDigestTests {
         #expect(Set(received) == Set(0 ..< 8))
     }
 
-    @Test func `probe timeout does not await losing work`() async {
-        let clock = ContinuousClock()
-        let start = clock.now
+    @Test(.timeLimit(.minutes(1)))
+    func `probe timeout does not await losing work`() async {
+        // The losing operation cannot finish until the probe has returned.
+        // A race that joins the loser would hit the test deadline.
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        defer { release.finish() }
 
         let result: Int? = await LivenessProbe.firstResult(timeout: .milliseconds(5)) {
-            try? await Task.sleep(for: .seconds(30))
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
             return 1
         }
 
         #expect(result == nil)
-        #expect(start.duration(to: clock.now) < .seconds(3))
     }
 
     @Test func `liveness probe follows interview cursors`() async throws {

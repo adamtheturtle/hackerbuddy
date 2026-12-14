@@ -46,16 +46,20 @@ final class DemoSmokeTests: XCTestCase {
     private func launchDemo(appearance: String = "Light") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["RANKBUDDY_DEMO"] = "1"
-        app.launchArguments += ["-AppleInterfaceStyle", appearance]
+        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES", "-AppleInterfaceStyle", appearance]
         app.launch()
         return app
     }
 
     @MainActor
     private func navigate(to section: String, in app: XCUIApplication) {
-        let destination = app.buttons[section]
+        // The sidebar uses selectable List rows. Navigate with the real Go menu.
+        let menu = app.menuBars.menuBarItems["Go"]
+        menu.click()
+        let destination = menu.menuItems[section]
         XCTAssertTrue(destination.waitForExistence(timeout: 10), "\(section) destination is missing")
         destination.click()
-        XCTAssertTrue(app.staticTexts[section].waitForExistence(timeout: 10), "\(section) screen did not load")
+        let title = app.windows.firstMatch.staticTexts[section].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "\(section) screen did not load")
     }
 }

@@ -58,6 +58,7 @@ Use Xcode 27.2 or later to work on the project.
 
 - **Preflight:** run `./scripts/preflight.sh` before pushing.
   It resolves the committed package graph, lints, checks formatting, validates release and analyzer scripts, builds the macOS app, runs the parallel Fast test plan, and checks staged and unstaged patches for whitespace errors.
+  Nightly and manual CI also run the Full test plan on the current image and on macOS 15 using test products built with Xcode 27.
   Full logs and result bundles are retained under `.context/`.
 
 - **Build:** open `rankbuddy-macos.xcodeproj` in Xcode and build the `rankbuddy-macos` scheme, or run the project's build via the Xcode tooling.

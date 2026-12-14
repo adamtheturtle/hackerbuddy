@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/buddy-kit",
       "state" : {
-        "revision" : "819a6067f3230b3e61d4a3cc4b21f249f1f6af21",
-        "version" : "0.19.0"
+        "revision" : "0291ff79f84f3a7422eed75d394e34dcabef3762",
+        "version" : "0.19.2"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/CommandPaletteKit",
       "state" : {
-        "revision" : "6ae9771116cc4e93f2d35ce6d8c808c75212505d",
-        "version" : "0.2.2"
+        "revision" : "c9b9cf2294ccd58a43ba0ccf77fe4f313d0e0db7",
+        "version" : "0.3.1"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/FastList",
       "state" : {
-        "revision" : "fd4a11804a29b719f4681b8b9375d6cb87f98771",
-        "version" : "0.10.1"
+        "revision" : "ef713bd685c2b7dd197ad947e66c1c28acaf06d6",
+        "version" : "0.10.2"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/HackerRankMCP",
       "state" : {
-        "revision" : "0e5f2f8dac9fde0a7c9c8a3802efa9016fe22d0b",
-        "version" : "0.5.0"
+        "revision" : "bddfb2f65323841bf4bfcb5c98dac41ad433d2fe",
+        "version" : "0.5.2"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/MCPClientInstall",
       "state" : {
-        "revision" : "4a60ade2906edb5c9172ad44f3c4d9a3e339f104",
-        "version" : "0.4.0"
+        "revision" : "6e92b10a15fdedffe4724030fe1124bb9a9e9d9a",
+        "version" : "0.4.1"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/MCPKit/",
       "state" : {
-        "revision" : "c038b066c9dbf9132e4433984e02b4912291f5c1",
-        "version" : "0.6.0"
+        "revision" : "9ae089c4738ac47a4d34a63563bf05648c838f0f",
+        "version" : "0.6.1"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/PrintableView",
       "state" : {
-        "revision" : "1d7470a25f52ecbed1dae7d7f4be7d2b9770427b",
-        "version" : "0.4.0"
+        "revision" : "c5701967bfae4629f5a3b915d15173bcf4738853",
+        "version" : "0.5.2"
       }
     },
     {
@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/SafeURLKit.git",
       "state" : {
-        "revision" : "115cca1b70d9da5f3487eac1f7aeba2360737fd0",
-        "version" : "0.1.2"
+        "revision" : "e9c4eddcfd3e16669a19f46142f487d9b74fbc14",
+        "version" : "0.2.0"
       }
     },
     {
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sparkle-project/Sparkle",
       "state" : {
-        "revision" : "ac2def288cbff5cfc7df3ffef6abdf45b72bcb0a",
-        "version" : "2.9.6"
+        "revision" : "bef2743ccad93e1c04e70c44cd80252d90d2637f",
+        "version" : "2.11.0"
       }
     },
     {

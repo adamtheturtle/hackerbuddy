@@ -14,6 +14,12 @@ Direct-download builds continue to use the `rankbuddy-macos` scheme.
 
 The App Store workflow builds the unsigned store product on every push and pull request, then rejects any product containing `Sparkle.framework` or updater symbols.
 A manual workflow run with **upload** enabled imports the distribution identity and profile, archives the store scheme, validates the signed archive, and uploads it with the App Store Connect API key.
+Before upload, the validator checks the signature, sandbox, profile expiration, distribution type, team and bundle identifier.
+To check a locally exported App Store installer without uploading it, run
+
+```sh
+python3 scripts/check_appstore_provisioning.py /path/to/RankBuddy.pkg --team 6L9H6Q8CUF --bundle com.adamdangoor.rankbuddy
+```
 
 ## App Review
 

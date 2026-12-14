@@ -33,7 +33,10 @@ struct HandoffTests {
             url?.absoluteString
                 == "https://www.hackerrank.com/x/questions/folder%2Fid%3Fdraft%23part%25done"
         )
-        #expect(url?.pathComponents.suffix(2) == ["questions", "folder/id?draft#part%done"])
+        // macOS 15 decodes %2F before splitting URL.pathComponents.
+        // Split the wire path first to check what a recipient actually receives.
+        let segments = url?.path(percentEncoded: true).split(separator: "/")
+        #expect(segments?.map { String($0).removingPercentEncoding } == ["x", "questions", "folder/id?draft#part%done"])
         #expect(url?.query == nil)
         #expect(url?.fragment == nil)
     }
