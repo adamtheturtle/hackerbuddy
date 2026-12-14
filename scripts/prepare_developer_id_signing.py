@@ -68,7 +68,8 @@ def main():
     args = parser.parse_args()
     profile = plistlib.loads(subprocess.check_output(["security", "cms", "-D", "-i", str(args.profile)]))
     with (args.app / "Contents/Info.plist").open("rb") as stream:
-        bundle_id = plistlib.load(stream)["CFBundleIdentifier"]
+        info = plistlib.load(stream)
+        bundle_id = info["CFBundleIdentifier"]
     with args.entitlements.open("rb") as stream:
         requested = plistlib.load(stream)
     identity_hash = args.identity
@@ -83,6 +84,11 @@ def main():
         expanded = validate_profile(profile, requested, bundle_id, args.team, identity_hash)
     except ValueError as error:
         parser.error(str(error))
+    if info.get("SUEnableInstallerLauncherService"):
+        # https://sparkle-project.org/documentation/sandboxing/
+        expanded["com.apple.security.temporary-exception.mach-lookup.global-name"] = [
+            bundle_id + "-spks", bundle_id + "-spki",
+        ]
     with args.entitlements.open("wb") as stream:
         plistlib.dump(expanded, stream)
     shutil.copyfile(args.profile, args.app / "Contents/embedded.provisionprofile")

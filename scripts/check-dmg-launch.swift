@@ -5,40 +5,43 @@
 
 import AppKit
 
-/// Run a fresh process so an already-running installation cannot satisfy the check.
-let bundle = Bundle(path: CommandLine.arguments[1])
-guard let executable = bundle?.executableURL else {
-    throw CocoaError(.executableNotLoadable)
-}
+let url = URL(fileURLWithPath: CommandLine.arguments[1]).resolvingSymlinksInPath()
+let configuration = NSWorkspace.OpenConfiguration()
+configuration.createsNewApplicationInstance = true
+configuration.activates = false
+configuration.environment = ["RANKBUDDY_DEMO": "1"]
 
-let process = Process()
-process.executableURL = executable
-process.environment = ["RANKBUDDY_DEMO": "1", "HOME": NSHomeDirectory()]
-try process.run()
-defer {
-    if process.isRunning {
-        process.terminate()
-        let deadline = Date().addingTimeInterval(5)
-        while process.isRunning, Date() < deadline {
-            Thread.sleep(forTimeInterval: 0.1)
-        }
-        if process.isRunning {
-            kill(process.processIdentifier, SIGKILL)
-        }
-    }
-    process.waitUntilExit()
-}
-
+// Launch through the GUI session and only terminate the instance we started.
 let deadline = Date().addingTimeInterval(30)
-while process.isRunning, Date() < deadline {
-    if NSRunningApplication(processIdentifier: process.processIdentifier)?.isFinishedLaunching == true {
-        break
+let existing = Set(NSWorkspace.shared.runningApplications.map(\.processIdentifier))
+do {
+    let app: NSRunningApplication = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+    guard !existing.contains(app.processIdentifier), app.bundleURL?.resolvingSymlinksInPath() == url else {
+        print("Launch Services returned a different application or an existing process.")
+        exit(1)
     }
-    RunLoop.current.run(until: Date().addingTimeInterval(0.1))
-}
 
-guard process.isRunning,
-      NSRunningApplication(processIdentifier: process.processIdentifier)?.isFinishedLaunching == true
-else {
-    throw CocoaError(.executableLoad)
+    while !app.isTerminated, !app.isFinishedLaunching, Date() < deadline {
+        try await Task.sleep(for: .milliseconds(100))
+    }
+    let launched = app.isFinishedLaunching && !app.isTerminated && Date() < deadline
+    if !app.isTerminated {
+        app.terminate()
+        let stop = Date().addingTimeInterval(5)
+        while !app.isTerminated, Date() < stop {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        if !app.isTerminated {
+            app.forceTerminate()
+        }
+    }
+    guard launched else {
+        print("RankBuddy exited early or did not finish launching within 30 seconds.")
+        exit(1)
+    }
+
+    print("RankBuddy finished launching from the mounted image.")
+} catch {
+    print("RankBuddy launch failed: \(error as NSError)")
+    exit(1)
 }

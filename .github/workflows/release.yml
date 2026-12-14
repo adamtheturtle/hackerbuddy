@@ -65,11 +65,14 @@ jobs:
             -onlyUsePackageVersionsFromResolvedFile \
             MARKETING_VERSION="$version" \
             CURRENT_PROJECT_VERSION="$build" \
-            INFOPLIST_KEY_SUFeedURL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/appcast.xml" \
-            INFOPLIST_KEY_SUPublicEDKey="$SPARKLE_PUBLIC_ED_KEY" \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
+
+          plist=DerivedData-Release/Build/Products/Release/rankbuddy-macos.app/Contents/Info.plist
+          plutil -replace SUFeedURL -string "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/appcast.xml" "$plist"
+          plutil -replace SUPublicEDKey -string "$SPARKLE_PUBLIC_ED_KEY" "$plist"
+          plutil -replace SUEnableInstallerLauncherService -bool YES "$plist"
 
       - name: Upload failed build diagnostics
         if: failure()
