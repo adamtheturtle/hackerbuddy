@@ -21,13 +21,6 @@ done
 mkdir -p "$result_root"
 cd "$repo_root"
 
-echo "==> Resolving pinned Swift packages"
-xcodebuild -resolvePackageDependencies \
-  -quiet \
-  -project rankbuddy-macos.xcodeproj \
-  -scheme rankbuddy-macos \
-  -onlyUsePackageVersionsFromResolvedFile
-
 echo "==> Running SwiftLint"
 swiftlint lint --strict --quiet
 
@@ -37,26 +30,15 @@ swiftformat . --lint --config "$repo_root/.swiftformat"
 echo "==> Checking release and analyzer scripts"
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
-echo "==> Building the macOS app"
-scripts/run-xcodebuild.sh "$result_root/Build.log" build \
-  -showBuildTimingSummary \
-  -project rankbuddy-macos.xcodeproj \
-  -scheme rankbuddy-macos \
-  -configuration Debug \
-  -destination "platform=macOS,arch=$architecture" \
-  -derivedDataPath "$derived_data" \
-  -resultBundlePath "$result_root/Build.xcresult" \
-  -onlyUsePackageVersionsFromResolvedFile \
-  CODE_SIGN_IDENTITY="-" \
-  CODE_SIGNING_REQUIRED=NO \
-  CODE_SIGNING_ALLOWED=NO
-
-echo "==> Running the Fast test plan"
+# The Fast plan builds the host app and resolves the pinned graph in the
+# same DerivedData directory. Avoid two extra Xcode project loads.
+echo "==> Building the macOS app and running the Fast test plan"
 scripts/run-xcodebuild.sh "$result_root/FastTests.log" test \
   -quiet \
   -showBuildTimingSummary \
   -project rankbuddy-macos.xcodeproj \
   -scheme rankbuddy-macos \
+  -configuration Debug \
   -testPlan Fast \
   -destination "platform=macOS,arch=$architecture" \
   -derivedDataPath "$derived_data" \

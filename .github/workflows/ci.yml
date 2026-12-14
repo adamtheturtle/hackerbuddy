@@ -257,60 +257,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  full-tests:
-    name: Full tests
-    # The full macOS test lane is expensive (10x-billed minutes), so it stays
-    # nightly/manual only — push and pull_request events skip it and rely on the
-    # cheap gates above. `needs` makes it wait for the style gate so a nightly run
-    # fails fast on style before paying for the compile.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    needs: [swift-lint, swift-package-tests]
-    runs-on: xcode-27
-    timeout-minutes: 25
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      # Pin an explicit Xcode rather than the image default, which drifts as Apple
-      # ships updates. 27.0 is the stable compiler on the xcode-27 image.
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode_27.app
-          xcodebuild -version
-
-      - name: Show schemes
-        run: xcodebuild -list -project rankbuddy-macos.xcodeproj
-
-      - name: Test Full plan
-        run: |
-          set -euo pipefail
-          scripts/run-xcodebuild.sh FullTests.log test \
-            -quiet \
-            -showBuildTimingSummary \
-            -project rankbuddy-macos.xcodeproj \
-            -scheme rankbuddy-macos \
-            -testPlan Full \
-            -configuration Debug \
-            -destination 'platform=macOS' \
-            -derivedDataPath DerivedData-Full \
-            -resultBundlePath Full.xcresult \
-            -onlyUsePackageVersionsFromResolvedFile \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Upload Full test result
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: full-tests-xcresult
-          path: |
-            Full.xcresult
-            FullTests.log
-          if-no-files-found: ignore
-
-  build-macos15-tests:
-    name: Build macOS 15 test products
+  build-full-tests:
+    name: Build Full test products
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: [swift-lint, swift-package-tests]
     runs-on: xcode-27
@@ -320,7 +268,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The pinned packages require Swift 6.4. Compile on the current image,
-      # then move the Full plan and its products together to the deployment floor.
+      # then run the same binaries on both supported test images.
       - name: Build for testing
         run: |
           sudo xcode-select -s /Applications/Xcode_27.app
@@ -340,21 +288,25 @@ jobs:
           done
           cp "$platform/usr/lib/lib_TestingInterop.dylib" "$debug/"
           # Preserve executable bits and framework symlinks across upload.
-          tar -czf macos15-tests.tar.gz -C DerivedData/Build/Products .
+          tar -czf full-test-products.tar.gz -C DerivedData/Build/Products .
 
       - name: Upload test products
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: macos15-tests
-          path: macos15-tests.tar.gz
+          name: full-test-products
+          path: full-test-products.tar.gz
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
 
-  test-macos15:
-    name: Build & Test (macOS 15)
-    needs: build-macos15-tests
-    runs-on: macos-15
+  full-tests:
+    name: Full tests (${{ matrix.runner }})
+    needs: build-full-tests
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xcode-27, macos-15]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -363,35 +315,39 @@ jobs:
       - name: Download test products
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: macos15-tests
+          name: full-test-products
 
-      # Use the runner's default Xcode to execute the bundles. Xcode 26
-      # cannot resolve the Swift 6.4 packages or open the Xcode 27 project.
+      # Use the build toolchain on the current image and the native test
+      # runner on the minimum OS, which cannot open the Xcode 27 project.
+      - name: Select Xcode 27
+        if: matrix.runner == 'xcode-27'
+        run: sudo xcode-select -s /Applications/Xcode_27.app
+
       - name: Show test runtime
         run: |
           sw_vers
           xcodebuild -version
 
-      - name: Run Full plan on macOS 15
+      - name: Run Full plan
         run: |
           mkdir Products
-          tar -xzf macos15-tests.tar.gz -C Products
+          tar -xzf full-test-products.tar.gz -C Products
           plans=(Products/*.xctestrun)
           [[ ${#plans[@]} == 1 && -f "${plans[0]}" ]]
-          scripts/run-xcodebuild.sh FullTests-macos15.log test-without-building \
+          scripts/run-xcodebuild.sh FullTests.log test-without-building \
             -quiet \
             -xctestrun "${plans[0]}" \
             -destination 'platform=macOS,arch=arm64' \
-            -resultBundlePath TestResults-macos15.xcresult
+            -resultBundlePath TestResults.xcresult
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: TestResults-macos15
+          name: TestResults-${{ matrix.runner }}
           path: |
-            TestResults-macos15.xcresult
-            FullTests-macos15.log
+            TestResults.xcresult
+            FullTests.log
 
   release-build:
     name: Release build
