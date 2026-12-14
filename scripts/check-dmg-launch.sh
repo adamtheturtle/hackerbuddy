@@ -11,7 +11,18 @@ entities = plistlib.loads(sys.stdin.buffer.read())["system-entities"]
 mount, = [entry["mount-point"] for entry in entities if "mount-point" in entry]
 print(mount)
 ')"
-trap 'diskutil eject "$volume"' EXIT
+# Gatekeeper can still hold the mounted app open after the demo exits.
+eject_image() {
+    local delay
+    for delay in 1 2 4 8 16; do
+        if diskutil eject "$volume"; then
+            return 0
+        fi
+        sleep "$delay"
+    done
+    diskutil eject "$volume"
+}
+trap eject_image EXIT
 apps=("$volume"/*.app)
 [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || exit 1
 codesign --verify --deep --strict --verbose=2 "${apps[0]}"
