@@ -286,7 +286,9 @@ jobs:
           for framework in "$platform"/Library/Frameworks/{Testing,_Testing_*}.framework; do
             ditto "$framework" "$debug/$(basename "$framework")"
           done
-          cp "$platform/usr/lib/lib_TestingInterop.dylib" "$debug/"
+          # Xcode 26.3's XCTest bridge calls a removed Testing.Clock symbol.
+          # Package the matching bridge alongside the Swift Testing overlays.
+          cp "$platform/usr/lib/"{lib_TestingInterop,libXCTestSwiftSupport}.dylib "$debug/"
           # Preserve executable bits and framework symlinks across upload.
           tar -czf full-test-products.tar.gz -C DerivedData/Build/Products .
 
