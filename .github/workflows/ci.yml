@@ -317,11 +317,15 @@ jobs:
         with:
           name: full-test-products
 
-      # Use the build toolchain on the current image and the native test
-      # runner on the minimum OS, which cannot open the Xcode 27 project.
-      - name: Select Xcode 27
-        if: matrix.runner == 'xcode-27'
-        run: sudo xcode-select -s /Applications/Xcode_27.app
+      # The macOS 15 default (Xcode 16.4) links XCTest support against
+      # Swift Testing symbols removed in the bundled runtime.
+      - name: Select test toolchain
+        run: |
+          if [[ "${{ matrix.runner }}" == macos-15 ]]; then
+            sudo xcode-select -s /Applications/Xcode_26.3.app
+          else
+            sudo xcode-select -s /Applications/Xcode_27.app
+          fi
 
       - name: Show test runtime
         run: |
