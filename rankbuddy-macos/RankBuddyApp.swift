@@ -12,6 +12,8 @@ import SwiftUI
 /// window so the app never opens duplicate main windows, plus a `Settings`
 /// scene for preferences and account management.
 struct RankBuddyApp: App {
+    static let isDemo = ProcessInfo.processInfo.environment["RANKBUDDY_DEMO"] == "1"
+
     // periphery:ignore
     /// Provides the Dock right-click menu (#45).
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -41,7 +43,7 @@ struct RankBuddyApp: App {
         // Demo mode (RANKBUDDY_DEMO=1) seeds the in-memory demo account; its `isMock` flag
         // routes its client to the bundled fixtures, so the app shows populated views
         // without a real token (#10). The mock is chosen per-account, not process-wide.
-        let isDemo = ProcessInfo.processInfo.environment["RANKBUDDY_DEMO"] == "1"
+        let isDemo = Self.isDemo
         let store = isDemo
             ? AccountStore.rankBuddy(isTesting: true, seed: [.demo])
             : AccountStore.rankBuddy()

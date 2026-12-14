@@ -265,9 +265,6 @@ jobs:
     # fails fast on style before paying for the compile.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: [swift-lint, swift-package-tests]
-    # xcode-27 is the supported runtime/toolchain image for this app target. Add a
-    # separate minimum-runtime row when GitHub hosts an older supported image that
-    # can run this Xcode/project combination, without sharing DerivedData.
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
@@ -311,6 +308,90 @@ jobs:
             Full.xcresult
             FullTests.log
           if-no-files-found: ignore
+
+  build-macos15-tests:
+    name: Build macOS 15 test products
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: [swift-lint, swift-package-tests]
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The pinned packages require Swift 6.4. Compile on the current image,
+      # then move the Full plan and its products together to the deployment floor.
+      - name: Build for testing
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.app
+          xcodebuild build-for-testing -quiet \
+            -project rankbuddy-macos.xcodeproj -scheme rankbuddy-macos -testPlan Full \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath DerivedData -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGNING_ALLOWED=NO
+          # The compiler emits calls to its own Swift Testing runtime. Xcode 26
+          # lacks some of those symbols. The generated test plan searches Debug
+          # first for both frameworks and dylibs, outside the shipping app.
+          platform="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"
+          debug=DerivedData/Build/Products/Debug
+          # Keep the Foundation and other Swift Testing overlays on that same version.
+          for framework in "$platform"/Library/Frameworks/{Testing,_Testing_*}.framework; do
+            ditto "$framework" "$debug/$(basename "$framework")"
+          done
+          cp "$platform/usr/lib/lib_TestingInterop.dylib" "$debug/"
+          # Preserve executable bits and framework symlinks across upload.
+          tar -czf macos15-tests.tar.gz -C DerivedData/Build/Products .
+
+      - name: Upload test products
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: macos15-tests
+          path: macos15-tests.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  test-macos15:
+    name: Build & Test (macOS 15)
+    needs: build-macos15-tests
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download test products
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: macos15-tests
+
+      # Use the runner's default Xcode to execute the bundles. Xcode 26
+      # cannot resolve the Swift 6.4 packages or open the Xcode 27 project.
+      - name: Show test runtime
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Run Full plan on macOS 15
+        run: |
+          mkdir Products
+          tar -xzf macos15-tests.tar.gz -C Products
+          plans=(Products/*.xctestrun)
+          [[ ${#plans[@]} == 1 && -f "${plans[0]}" ]]
+          scripts/run-xcodebuild.sh FullTests-macos15.log test-without-building \
+            -quiet \
+            -xctestrun "${plans[0]}" \
+            -destination 'platform=macOS,arch=arm64' \
+            -resultBundlePath TestResults-macos15.xcresult
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: TestResults-macos15
+          path: |
+            TestResults-macos15.xcresult
+            FullTests-macos15.log
 
   release-build:
     name: Release build
@@ -427,6 +508,7 @@ jobs:
           set -euo pipefail
           curl --fail --show-error --location --retry 5 --retry-delay 2 \
             --connect-timeout 20 --max-time 180 --output periphery.zip "https://github.com/peripheryapp/periphery/releases/download/${PERIPHERY_VERSION}/periphery-${PERIPHERY_VERSION}.zip"
+          echo "07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7  periphery.zip" | shasum -a 256 -c -
           unzip -o -q periphery.zip
           chmod +x periphery
           ./periphery version

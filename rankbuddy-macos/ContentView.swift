@@ -29,7 +29,7 @@ struct ContentView: View {
     @State private var candidateRouter = CandidateDeepLinkRouter.shared
     private let whatsNewEnvironment = WhatsNewEnvironment(
         versionStore: WhatsNewContent.versionStore(),
-        whatsNewCollection: [WhatsNewContent.current]
+        whatsNewCollection: RankBuddyApp.isDemo ? [] : [WhatsNewContent.current]
     )
 
     var body: some View {

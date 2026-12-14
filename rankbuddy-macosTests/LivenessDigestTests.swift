@@ -176,7 +176,8 @@ struct LivenessDigestTests {
         #expect(Set(received) == Set(0 ..< 8))
     }
 
-    @Test func `probe timeout does not await losing work`() async {
+    /// Keep the measured interval independent of other tests queued on the main actor.
+    @Test nonisolated func `probe timeout does not await losing work`() async {
         let clock = ContinuousClock()
         let start = clock.now
 

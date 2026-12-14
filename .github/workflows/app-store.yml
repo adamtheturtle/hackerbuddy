@@ -162,7 +162,8 @@ jobs:
         run: |
           set -euo pipefail
           app="$RUNNER_TEMP/RankBuddy.xcarchive/Products/Applications/RankBuddy-AppStore.app"
-          codesign --verify --deep --strict --verbose=2 "$app"
+          python3 scripts/check_appstore_provisioning.py "$app" \
+            --team 6L9H6Q8CUF --bundle com.adamdangoor.rankbuddy
           test ! -e "$app/Contents/Frameworks/Sparkle.framework"
           if nm -gj "$app/Contents/MacOS/RankBuddy-AppStore" \
             | grep -Eq 'SPU|RankBuddyUpdates|UpdateCheckModel'; then
