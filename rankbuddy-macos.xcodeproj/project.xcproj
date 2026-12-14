@@ -87,7 +87,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/HackerRankMCP",
       "version": {
-        "version": "0.5.1",
+        "version": "0.5.2",
       },
     },
   ],
