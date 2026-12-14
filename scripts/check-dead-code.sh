@@ -6,18 +6,23 @@ periphery="${1:-periphery}"
 
 # Periphery's Xcode reader expects project.pbxproj. Let Xcode read project.xcproj
 # and build a fresh index so deleted files cannot leave stale references.
-derived_data="$(mktemp -d)"
-trap 'rm -rf "$derived_data"' EXIT
-xcodebuild build-for-testing \
-  -quiet \
-  -project rankbuddy-macos.xcodeproj \
-  -scheme rankbuddy-macos \
-  -testPlan Full \
-  -destination "platform=macOS,arch=$(uname -m)" \
-  -derivedDataPath "$derived_data" \
-  -onlyUsePackageVersionsFromResolvedFile \
-  COMPILER_INDEX_STORE_ENABLE=YES \
-  CODE_SIGNING_ALLOWED=NO
+if [[ -n "${2:-}" ]]; then
+  # CI supplies the fresh Full build from earlier in this job.
+  derived_data="$2"
+else
+  derived_data="$(mktemp -d)"
+  trap 'rm -rf "$derived_data"' EXIT
+  xcodebuild build-for-testing \
+    -quiet \
+    -project rankbuddy-macos.xcodeproj \
+    -scheme rankbuddy-macos \
+    -testPlan Full \
+    -destination "platform=macOS,arch=$(uname -m)" \
+    -derivedDataPath "$derived_data" \
+    -onlyUsePackageVersionsFromResolvedFile \
+    COMPILER_INDEX_STORE_ENABLE=YES \
+    CODE_SIGNING_ALLOWED=NO
+fi
 
 index="$derived_data/Index.noindex/DataStore"
 if ! compgen -G "$index/v*/units/*.o-*" > /dev/null; then
