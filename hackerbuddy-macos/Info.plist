@@ -14,7 +14,7 @@
 	<false/>
 	<!--
 	  The in-process favourite drag type (#89). FavoriteDrag.swift declares it with
-	  UTType(exportedAs: "com.rankbuddy.favorite"); an exported type must be backed by
+	  UTType(exportedAs: "com.hackerbuddy.favorite"); an exported type must be backed by
 	  this declaration or the runtime won't register the identifier. The drag never
 	  leaves the app, so it conforms only to public.data and carries no filename tags.
 	-->
@@ -22,7 +22,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.rankbuddy.favorite</string>
+			<string>com.hackerbuddy.favorite</string>
 			<key>UTTypeDescription</key>
 			<string>HackerBuddy Favourite</string>
 			<key>UTTypeConformsTo</key>
@@ -39,7 +39,7 @@
 	-->
 	<key>NSUserActivityTypes</key>
 	<array>
-		<string>com.adamdangoor.rankbuddy.viewingItem</string>
+		<string>com.adamdangoor.hackerbuddy.viewingItem</string>
 	</array>
 	<!--
 	  The "Open in HackerBuddy" macOS Service (#46). Lets a HackerRank URL selected

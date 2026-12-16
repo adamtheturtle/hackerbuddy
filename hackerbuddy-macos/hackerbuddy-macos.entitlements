@@ -27,7 +27,7 @@
 	     Developer ID provisioning profile embedded by the release packager. -->
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>6L9H6Q8CUF.group.com.adamdangoor.rankbuddy</string>
+		<string>6L9H6Q8CUF.group.com.adamdangoor.hackerbuddy</string>
 	</array>
 	<!-- The account store uses the default Keychain access group implicitly.
 	     KeychainStore pins its own service string. -->

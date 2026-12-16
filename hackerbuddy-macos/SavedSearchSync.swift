@@ -16,9 +16,9 @@ nonisolated struct SavedSearchSyncPayload: Codable {
 /// enter iCloud. Whole-snapshot last-writer-wins makes deletion deterministic across Macs.
 @MainActor
 final class SavedSearchSyncCoordinator {
-    static let key = "rankbuddy.savedSearches"
+    static let key = "hackerbuddy.savedSearches"
     private static let maximumFutureSkew: TimeInterval = 5 * 60
-    private static let logger = Logger(subsystem: "com.adamdangoor.rankbuddy", category: "saved-search-sync")
+    private static let logger = Logger(subsystem: "com.adamdangoor.hackerbuddy", category: "saved-search-sync")
 
     private let store: KeyValueSyncStore
     private let defaults: UserDefaults

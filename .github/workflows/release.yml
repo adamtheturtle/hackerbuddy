@@ -32,7 +32,7 @@ jobs:
         env:
           CERTIFICATE: ${{ secrets.DEVELOPER_ID_APP_CERT_P12_BASE64 }}
           CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_APP_CERT_PASSWORD }}
-          DEVELOPER_ID_PROFILE: ${{ secrets.DEVELOPER_ID_PROVISIONING_PROFILE_BASE64 }}
+          DEVELOPER_ID_PROFILE: ${{ secrets.HACKERBUDDY_DEVELOPER_ID_PROVISIONING_PROFILE_BASE64 }}
           ASC_KEY: ${{ secrets.ASC_KEY }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -108,7 +108,7 @@ jobs:
 
       - name: Package and notarize
         env:
-          DEVELOPER_ID_PROFILE: ${{ secrets.DEVELOPER_ID_PROVISIONING_PROFILE_BASE64 }}
+          DEVELOPER_ID_PROFILE: ${{ secrets.HACKERBUDDY_DEVELOPER_ID_PROVISIONING_PROFILE_BASE64 }}
           ASC_KEY: ${{ secrets.ASC_KEY }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

@@ -148,7 +148,7 @@ enum SpotlightKeywordEnricher {
     /// Guards the single queue consumer when the system asks for suggestions in quick succession.
     private static var isEnriching = false
 
-    private static let logger = Logger(subsystem: "com.adamdangoor.rankbuddy", category: "spotlight")
+    private static let logger = Logger(subsystem: "com.adamdangoor.hackerbuddy", category: "spotlight")
 
     /// Enriches a bounded set of the donated entities with on-device keywords and re-indexes
     /// them. Re-indexing reuses each entity's id, so it updates the existing Spotlight item in

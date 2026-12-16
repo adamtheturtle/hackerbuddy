@@ -60,9 +60,9 @@ nonisolated struct FavoriteRef: Codable, Hashable, Identifiable {
 @Observable
 @MainActor
 final class FavoritesStore {
-    static let storageKey = "rankbuddy.favorites"
-    static let recoveryKey = "rankbuddy.favorites.unreadable-backup"
-    static let modifiedAtKey = "rankbuddy.favorites.modifiedAt"
+    static let storageKey = "hackerbuddy.favorites"
+    static let recoveryKey = "hackerbuddy.favorites.unreadable-backup"
+    static let modifiedAtKey = "hackerbuddy.favorites.modifiedAt"
     private let defaults: UserDefaults
 
     /// The favourites in insertion order (oldest first); display surfaces reverse to show

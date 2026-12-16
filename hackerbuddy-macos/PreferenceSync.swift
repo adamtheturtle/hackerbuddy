@@ -23,8 +23,8 @@ nonisolated struct PreferenceSyncPayload: Codable {
 /// and other machine-specific/security-sensitive settings are deliberately excluded.
 @MainActor
 final class PreferenceSyncCoordinator {
-    static let key = "rankbuddy.preferences"
-    static let modifiedAtKey = "rankbuddy.preferences.modifiedAt"
+    static let key = "hackerbuddy.preferences"
+    static let modifiedAtKey = "hackerbuddy.preferences.modifiedAt"
     static let allowedKeys: Set<String> = [
         AppAppearance.defaultsKey,
         GeneralSettings.refreshSecondsKey,
@@ -38,7 +38,7 @@ final class PreferenceSyncCoordinator {
     ]
 
     private static let maximumFutureSkew: TimeInterval = 5 * 60
-    private static let logger = Logger(subsystem: "com.adamdangoor.rankbuddy", category: "preference-sync")
+    private static let logger = Logger(subsystem: "com.adamdangoor.hackerbuddy", category: "preference-sync")
     private let store: KeyValueSyncStore
     private let defaults: UserDefaults
     private var observer: Task<Void, Never>?

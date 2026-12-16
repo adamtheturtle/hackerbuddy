@@ -101,7 +101,7 @@ struct HackerBuddyObjectEntityQuery: EntityQuery {
     static let pageCap = 20
 
     private static let logger = Logger(
-        subsystem: "com.adamdangoor.rankbuddy",
+        subsystem: "com.adamdangoor.hackerbuddy",
         category: "spotlight"
     )
 

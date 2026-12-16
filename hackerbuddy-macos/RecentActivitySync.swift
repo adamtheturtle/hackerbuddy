@@ -16,9 +16,9 @@ nonisolated struct RecentActivitySyncPayload: Codable {
 /// it never contains tokens, report contents, source code, or candidate records.
 @MainActor
 final class RecentActivitySyncCoordinator {
-    static let key = "rankbuddy.recentActivity"
+    static let key = "hackerbuddy.recentActivity"
     private static let maximumFutureSkew: TimeInterval = 5 * 60
-    private static let logger = Logger(subsystem: "com.adamdangoor.rankbuddy", category: "recent-sync")
+    private static let logger = Logger(subsystem: "com.adamdangoor.hackerbuddy", category: "recent-sync")
 
     private let store: KeyValueSyncStore
     private let recents: RecentActivityStore
