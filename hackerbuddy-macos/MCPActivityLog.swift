@@ -103,7 +103,7 @@ nonisolated enum MCPActivityLog {
     static var fileURL: URL {
         let directory = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.adamdangoor.rankbuddy", isDirectory: true)
+            .appendingPathComponent("com.adamdangoor.hackerbuddy", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory.appendingPathComponent("mcp-activity.jsonl")
     }

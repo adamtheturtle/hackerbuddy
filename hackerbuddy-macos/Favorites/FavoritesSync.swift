@@ -102,10 +102,10 @@ final class CloudSyncKeyValueStore: KeyValueSyncStore {
 final class FavoritesSyncCoordinator {
     /// The shared key, identical to the local `FavoritesStore` storage key so a future
     /// migration stays trivial.
-    static let key = "rankbuddy.favorites"
+    static let key = "hackerbuddy.favorites"
     private static let maximumFutureSkew: TimeInterval = 5 * 60
     private static let logger = Logger(
-        subsystem: "com.adamdangoor.rankbuddy",
+        subsystem: "com.adamdangoor.hackerbuddy",
         category: "favorites-sync"
     )
 

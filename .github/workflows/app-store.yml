@@ -117,8 +117,8 @@ jobs:
 
       - name: Sign and validate the installer payload
         env:
-          PROFILE: ${{ secrets.APP_STORE_PROVISIONING_PROFILE_BASE64 }}
-          APP_STORE_PROVISIONING_PROFILE_NAME: ${{ secrets.APP_STORE_PROVISIONING_PROFILE_NAME }}
+          PROFILE: ${{ secrets.HACKERBUDDY_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
+          APP_STORE_PROVISIONING_PROFILE_NAME: ${{ secrets.HACKERBUDDY_APP_STORE_PROVISIONING_PROFILE_NAME }}
         run: |
           set -euo pipefail
           umask 077

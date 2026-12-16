@@ -19,7 +19,7 @@ extension UTType {
     /// though the drag never leaves the app and only the sidebar drop target reads it.
     /// `nonisolated` so the pasteboard helpers (which build in a nonisolated context) can
     /// reference it.
-    nonisolated static let hackerBuddyFavorite = UTType(exportedAs: "com.rankbuddy.favorite")
+    nonisolated static let hackerBuddyFavorite = UTType(exportedAs: "com.hackerbuddy.favorite")
 }
 
 /// Encodes/decodes a `FavoriteRef` for the favourite drag pasteboard. Pure and unit-testable:

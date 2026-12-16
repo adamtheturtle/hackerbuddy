@@ -30,7 +30,7 @@ final class AccountDataRecovery {
     }
 
     static let shared = AccountDataRecovery()
-    static let backupDefaultsKey = "rankbuddy.accountsRecoveryBackupKey"
+    static let backupDefaultsKey = "hackerbuddy.accountsRecoveryBackupKey"
 
     private(set) var issue: Issue?
 
@@ -94,7 +94,7 @@ extension AccountStore {
 
     /// Where the current account's id is persisted. Shared so out-of-store callers (the macOS
     /// Service, #46) can resolve "the current account" without a store reference.
-    static let currentIDDefaultsKey = "rankbuddy.currentAccountID"
+    static let currentIDDefaultsKey = "hackerbuddy.currentAccountID"
 
     /// Repairs a missing or stale selection when there is only one possible account.
     ///
@@ -143,13 +143,13 @@ extension AccountStore {
     ///     UI tests and demo mode never touch the real login Keychain.
     ///   - seed: the accounts to seed when `isTesting` is true (e.g. a demo account).
     static func hackerBuddy(isTesting: Bool = false, seed: [Account] = []) -> AccountStore {
-        let logger = Logger(subsystem: "com.adamdangoor.rankbuddy", category: "accounts")
-        let keychain = KeychainStore(service: "com.adamdangoor.rankbuddy", logger: logger)
+        let logger = Logger(subsystem: "com.adamdangoor.hackerbuddy", category: "accounts")
+        let keychain = KeychainStore(service: "com.adamdangoor.hackerbuddy", logger: logger)
         let config = Config(
             keychain: keychain,
             accountsKey: "accounts",
             currentIDDefaultsKey: currentIDDefaultsKey,
-            showAllAccountsDefaultsKey: "rankbuddy.showAllAccounts",
+            showAllAccountsDefaultsKey: "hackerbuddy.showAllAccounts",
             encode: { accounts in AccountDataRecovery.shared.encode(accounts) },
             decode: { data in AccountDataRecovery.shared.decode(data, keychain: keychain) },
             isTestingMode: isTesting,

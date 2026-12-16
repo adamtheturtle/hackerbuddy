@@ -117,7 +117,7 @@ nonisolated struct RecentMenuRow: Identifiable {
 nonisolated struct RecentActivityStore {
     static let shared = Self()
     static let didChange = Notification.Name("HackerBuddyRecentActivityDidChange")
-    static let modifiedAtKey = "rankbuddy.recentActivity.modifiedAt"
+    static let modifiedAtKey = "hackerbuddy.recentActivity.modifiedAt"
 
     /// Retain enough from any one collection to satisfy the menu's largest selectable count.
     static let perCollectionLimit = MenuBarPreferences.maxRecentCount
@@ -128,7 +128,7 @@ nonisolated struct RecentActivityStore {
     init(
         cache: DiskCache = DiskCache(
             directoryName: "RecentActivity",
-            logger: Logger(subsystem: "com.adamdangoor.rankbuddy", category: "recents")
+            logger: Logger(subsystem: "com.adamdangoor.hackerbuddy", category: "recents")
         ),
         limit: Int = Self.perCollectionLimit
     ) {

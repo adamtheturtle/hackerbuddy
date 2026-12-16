@@ -5,7 +5,10 @@ Work with the documented HackerRank API through native screens, with an embedded
 
 ## Upgrading from RankBuddy
 
-HackerBuddy keeps the existing bundle ID, Keychain service and storage keys so your accounts and preferences carry over.
+HackerBuddy uses a new bundle ID, `com.adamdangoor.hackerbuddy`, and installs as a separate app.
+This also applies if you tested HackerBuddy build 1091.
+Keep the previous app until you have added your accounts again and copied any settings you need.
+The new app does not automatically import tokens, preferences, favorites or saved searches.
 If you configured a local MCP client, replace its old server entry with the HackerBuddy configuration from Settings.
 The accounts resource is now `hackerbuddy://accounts`.
 Demo launch variables now use the `HACKERBUDDY_` prefix.

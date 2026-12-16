@@ -5,7 +5,7 @@ app="${1:?supply the unsigned App Store app}"
 profile="${2:?supply the Mac App Store profile}"
 package="${3:?supply the destination .pkg}"
 team=6L9H6Q8CUF
-bundle=com.adamdangoor.rankbuddy
+bundle=com.adamdangoor.hackerbuddy
 scripts="$(cd "$(dirname "$0")" && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

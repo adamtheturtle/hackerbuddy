@@ -7,7 +7,7 @@ The release workflow stamps the marketing version from the tag and uses the full
 
 - `DEVELOPER_ID_APP_CERT_P12_BASE64`: base64 encoding of the PKCS#12 export containing the private key and the certificate for Developer ID Application.
 - `DEVELOPER_ID_APP_CERT_PASSWORD`: password protecting that PKCS#12 file.
-- `DEVELOPER_ID_PROVISIONING_PROFILE_BASE64`: base64 encoding of the profile for Developer ID distribution of `com.adamdangoor.rankbuddy`, with iCloud key-value store access and the selected signing certificate.
+- `HACKERBUDDY_DEVELOPER_ID_PROVISIONING_PROFILE_BASE64`: base64 encoding of the profile for Developer ID distribution of `com.adamdangoor.hackerbuddy`, with iCloud key-value store access and the selected signing certificate.
   A registered-Mac development profile cannot be used for this release.
 - `ASC_KEY`: base64-encoded App Store Connect API `.p8` key.
 - `ASC_KEY_ID`: the API key ID.

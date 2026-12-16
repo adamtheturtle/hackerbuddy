@@ -18,7 +18,7 @@ import SwiftUI
 enum HackerBuddyUserActivity {
     /// The activity type, also declared in `NSUserActivityTypes` (Info.plist) so the system
     /// will advertise and continue it.
-    nonisolated static let activityType = "com.adamdangoor.rankbuddy.viewingItem"
+    nonisolated static let activityType = "com.adamdangoor.hackerbuddy.viewingItem"
 
     /// `userInfo` keys carrying just enough to re-open the item in-app — no token or PII.
     nonisolated enum Key {

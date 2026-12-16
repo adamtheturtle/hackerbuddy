@@ -8,8 +8,8 @@ Direct-download builds continue to use the `hackerbuddy-macos` scheme.
 
 - `APPLE_DISTRIBUTION_CERT_P12_BASE64` containing the Apple Distribution and Mac Installer Distribution identities for the same team
 - `APPLE_DISTRIBUTION_CERT_PASSWORD`
-- `APP_STORE_PROVISIONING_PROFILE_BASE64`
-- `APP_STORE_PROVISIONING_PROFILE_NAME`
+- `HACKERBUDDY_APP_STORE_PROVISIONING_PROFILE_BASE64`
+- `HACKERBUDDY_APP_STORE_PROVISIONING_PROFILE_NAME`
 - `ASC_KEY`, `ASC_KEY_ID`, and `ASC_ISSUER_ID`
 
 The App Store workflow builds the unsigned store product on every push and pull request, then rejects any product containing `Sparkle.framework` or updater symbols.
@@ -21,7 +21,7 @@ Before upload, the validator checks the signature, sandbox, profile expiration, 
 To check a locally exported App Store installer without uploading it, run
 
 ```sh
-python3 scripts/check_appstore_provisioning.py /path/to/HackerBuddy.pkg --team 6L9H6Q8CUF --bundle com.adamdangoor.rankbuddy
+python3 scripts/check_appstore_provisioning.py /path/to/HackerBuddy.pkg --team 6L9H6Q8CUF --bundle com.adamdangoor.hackerbuddy
 ```
 
 ## App Review
