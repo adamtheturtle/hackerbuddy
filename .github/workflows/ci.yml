@@ -123,7 +123,7 @@ jobs:
           set -euo pipefail
           # shellcheck disable=SC2016 # Xcode entitlement placeholders must remain literal.
           grep -A1 -F '<key>com.apple.developer.ubiquity-kvstore-identifier</key>' \
-            rankbuddy-macos/rankbuddy-macos.entitlements \
+            hackerbuddy-macos/hackerbuddy-macos.entitlements \
             | grep -Fq '<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>'
 
       # Supply both the fetch tools and SwiftLint's XML runtime explicitly.
@@ -215,8 +215,8 @@ jobs:
           # keeps them in the log without flooding the Actions console.
           scripts/run-xcodebuild.sh PRBuild.log build \
             -showBuildTimingSummary \
-            -project rankbuddy-macos.xcodeproj \
-            -scheme rankbuddy-macos \
+            -project hackerbuddy-macos.xcodeproj \
+            -scheme hackerbuddy-macos \
             -configuration Debug \
             -destination 'platform=macOS' \
             -derivedDataPath DerivedData-PR \
@@ -273,7 +273,7 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_27.app
           xcodebuild build-for-testing -quiet \
-            -project rankbuddy-macos.xcodeproj -scheme rankbuddy-macos -testPlan Full \
+            -project hackerbuddy-macos.xcodeproj -scheme hackerbuddy-macos -testPlan Full \
             -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath DerivedData -onlyUsePackageVersionsFromResolvedFile \
             COMPILER_INDEX_STORE_ENABLE=YES CODE_SIGNING_ALLOWED=NO
@@ -394,8 +394,8 @@ jobs:
           scripts/run-xcodebuild.sh ReleaseBuild.log build \
             -quiet \
             -showBuildTimingSummary \
-            -project rankbuddy-macos.xcodeproj \
-            -scheme rankbuddy-macos \
+            -project hackerbuddy-macos.xcodeproj \
+            -scheme hackerbuddy-macos \
             -configuration Release \
             -destination 'platform=macOS' \
             -derivedDataPath DerivedData-Release \
@@ -438,8 +438,8 @@ jobs:
           scripts/run-xcodebuild.sh TSanTests.log test \
             -quiet \
             -showBuildTimingSummary \
-            -project rankbuddy-macos.xcodeproj \
-            -scheme rankbuddy-macos \
+            -project hackerbuddy-macos.xcodeproj \
+            -scheme hackerbuddy-macos \
             -testPlan TSan \
             -configuration Debug \
             -destination 'platform=macOS' \

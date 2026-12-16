@@ -1,8 +1,8 @@
 {
-  "name": "rankbuddy-website-tooling",
+  "name": "hackerbuddy-website-tooling",
   "version": "0.0.0",
   "private": true,
-  "description": "Lint/validation tooling for the RankBuddy website and docs (docs/). Not part of the macOS app build.",
+  "description": "Lint/validation tooling for the HackerBuddy website and docs (docs/). Not part of the macOS app build.",
   "scripts": {
     "lint:html": "html-validate \"docs/**/*.html\"",
     "lint:css": "stylelint \"docs/**/*.css\"",

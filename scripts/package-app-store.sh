@@ -10,10 +10,10 @@ scripts="$(cd "$(dirname "$0")" && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-test -f "$app/Contents/MacOS/RankBuddy-AppStore"
+test -f "$app/Contents/MacOS/HackerBuddy-AppStore"
 test ! -e "$app/Contents/Frameworks/Sparkle.framework"
-nm -gj "$app/Contents/MacOS/RankBuddy-AppStore" > "$tmp/symbols"
-if grep -Eq 'SPU|RankBuddyUpdates|UpdateCheckModel' "$tmp/symbols"; then
+nm -gj "$app/Contents/MacOS/HackerBuddy-AppStore" > "$tmp/symbols"
+if grep -Eq 'SPU|HackerBuddyUpdates|UpdateCheckModel' "$tmp/symbols"; then
   echo "Unexpected updater symbols in App Store executable" >&2
   exit 1
 fi
@@ -22,7 +22,7 @@ fi
 # Bind the signing identity to the supplied profile before signing anything.
 security cms -D -i "$profile" > "$tmp/profile.plist"
 security find-identity -v > "$tmp/identities"
-python3 - "$tmp" "$team" "$bundle" "$scripts/../rankbuddy-macos/RankBuddy-AppStore.entitlements" <<'PY'
+python3 - "$tmp" "$team" "$bundle" "$scripts/../hackerbuddy-macos/HackerBuddy-AppStore.entitlements" <<'PY'
 import hashlib
 import os
 import pathlib

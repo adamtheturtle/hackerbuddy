@@ -90,7 +90,7 @@ class ExportTests(unittest.TestCase):
         self.output.mkdir()
 
     def test_single_app_and_ambiguous_directory(self):
-        app = self.output / "RankBuddy.app"
+        app = self.output / "HackerBuddy.app"
         app.mkdir()
         self.assertEqual(validator.exported_app(self.output, self.root), app)
         (self.output / "Other.app").mkdir()

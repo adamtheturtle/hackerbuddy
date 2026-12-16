@@ -1,7 +1,14 @@
-# RankBuddy for macOS
+# HackerBuddy for macOS
 
 A native macOS app for working with [HackerRank for Work](https://www.hackerrank.com/work/), built on the shared `buddy-kit` foundation.
 Work with the documented HackerRank API through native screens, with an embedded MCP server for automation.
+
+## Upgrading from RankBuddy
+
+HackerBuddy keeps the existing bundle ID, Keychain service and storage keys so your accounts and preferences carry over.
+If you configured a local MCP client, replace its old server entry with the HackerBuddy configuration from Settings.
+The accounts resource is now `hackerbuddy://accounts`.
+Demo launch variables now use the `HACKERBUDDY_` prefix.
 
 ## Requirements
 
@@ -36,11 +43,11 @@ Work with the documented HackerRank API through native screens, with an embedded
 
 ## Demo mode
 
-RankBuddy ships a deterministic, sanitized mock of the HackerRank API so the UI can be explored and screenshotted without a token.
+HackerBuddy ships a deterministic, sanitized mock of the HackerRank API so the UI can be explored and screenshotted without a token.
 Set environment variables in the run scheme:
 
-- `RANKBUDDY_DEMO=1` — seed a demo account and serve bundled fixtures (populated lists, including a multi-page tests collection).
-- `RANKBUDDY_DEMO_SCENARIO=<scenario>` — choose what the mock returns, to exercise non-happy paths:
+- `HACKERBUDDY_DEMO=1` — seed a demo account and serve bundled fixtures (populated lists, including a multi-page tests collection).
+- `HACKERBUDDY_DEMO_SCENARIO=<scenario>` — choose what the mock returns, to exercise non-happy paths:
   - `success` (default) — populated, paginated data.
   - `empty` — every collection is empty (empty states).
   - `unauthorized` — a `401` (authentication-failure state).
@@ -48,12 +55,12 @@ Set environment variables in the run scheme:
 
 The demo mock is installed only on a dedicated `URLSession`, so it never intercepts real network traffic.
 
-For deterministic failure-state work, launch RankBuddy with `RANKBUDDY_DEMO_SCENARIO` set to `empty`, `validation`, `throttled`, `malformed`, or `server-error`, then use the demo account.
+For deterministic failure-state work, launch HackerBuddy with `HACKERBUDDY_DEMO_SCENARIO` set to `empty`, `validation`, `throttled`, `malformed`, or `server-error`, then use the demo account.
 The override applies only to demo requests; configured live accounts continue using their authenticated network sessions.
 
 ## Development
 
-The project uses Xcode's JSON configuration file, `rankbuddy-macos.xcodeproj/project.xcproj`.
+The project uses Xcode's JSON configuration file, `hackerbuddy-macos.xcodeproj/project.xcproj`.
 Use Xcode 27.2 or later to work on the project.
 
 - **Preflight:** run `./scripts/preflight.sh` before pushing.
@@ -61,7 +68,7 @@ Use Xcode 27.2 or later to work on the project.
   Nightly and manual CI also run the Full test plan on the current image and on macOS 15 using test products built with Xcode 27.
   Full logs and result bundles are retained under `.context/`.
 
-- **Build:** open `rankbuddy-macos.xcodeproj` in Xcode and build the `rankbuddy-macos` scheme, or run the project's build via the Xcode tooling.
+- **Build:** open `hackerbuddy-macos.xcodeproj` in Xcode and build the `hackerbuddy-macos` scheme, or run the project's build via the Xcode tooling.
 - **Lint** (matching CI):
 
   ```sh
@@ -79,7 +86,7 @@ Use Xcode 27.2 or later to work on the project.
   Because Release treats warnings as errors, expressions taking more than 250 ms or function bodies taking more than 500 ms to type-check fail the build.
   Keep these thresholds in the project-level Release configuration so they cover every Swift target and the scheduled CI Release build.
 
-The HackerRank API contract RankBuddy relies on is documented in [`docs/hackerrank-api.md`](docs/hackerrank-api.md); dependency notes are in [`docs/dependencies.md`](docs/dependencies.md), and the tagged Developer ID release process is in [`docs/releasing.md`](docs/releasing.md).
+The HackerRank API contract HackerBuddy relies on is documented in [`docs/hackerrank-api.md`](docs/hackerrank-api.md); dependency notes are in [`docs/dependencies.md`](docs/dependencies.md), and the tagged Developer ID release process is in [`docs/releasing.md`](docs/releasing.md).
 
 ## Native API coverage
 

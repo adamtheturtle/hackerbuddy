@@ -24,7 +24,7 @@ if [[ ! "$parallel_jobs" =~ ^[1-9][0-9]*$ ]] || (( parallel_jobs > 64 )); then
   exit 64
 fi
 
-analyzer_roots=(rankbuddy-macos)
+analyzer_roots=(hackerbuddy-macos)
 baseline="$repo_root/.swiftlint-analyzer-baseline.json"
 
 cd "$repo_root"
@@ -61,7 +61,7 @@ rm -f "$repo_root/swiftlint-analyzer-findings.json"
 # Local runs without a base and full import audits always analyze the module.
 if [[ -n "$diff_base" && -n "${SWIFTLINT_ANALYZER_DIFF_BASE:-}" ]] &&
     git diff --quiet "$diff_base" HEAD -- \
-      rankbuddy-macos \
+      hackerbuddy-macos \
       '*.xcconfig' '*.xcodeproj/*' '*.xcworkspace/*' 'Package.*' '*/Package.*' '*.plist' '*.entitlements' \
       '.swiftlint*' .xcode-version .github/workflows/ci.yml scripts/run-swiftlint-analyzer.sh; then
   echo "SwiftLint analyzer: shipping sources and analysis inputs are unchanged"

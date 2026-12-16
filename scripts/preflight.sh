@@ -36,8 +36,8 @@ echo "==> Building the macOS app and running the Fast test plan"
 scripts/run-xcodebuild.sh "$result_root/FastTests.log" test \
   -quiet \
   -showBuildTimingSummary \
-  -project rankbuddy-macos.xcodeproj \
-  -scheme rankbuddy-macos \
+  -project hackerbuddy-macos.xcodeproj \
+  -scheme hackerbuddy-macos \
   -configuration Debug \
   -testPlan Fast \
   -destination "platform=macOS,arch=$architecture" \

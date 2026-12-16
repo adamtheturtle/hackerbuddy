@@ -13,11 +13,11 @@ component='(0|[1-9][0-9]{0,8})'
 [[ "$tag" =~ ^v${component}\.${component}\.${component}$ ]] \
     || die "tag must use canonical vMAJOR.MINOR.PATCH form"
 
-archive="${2:-rankbuddy-${tag}.dmg}"
+archive="${2:-hackerbuddy-${tag}.dmg}"
 [ -f "$archive" ] || die "update archive not found: $archive"
 archive_name="$(basename -- "$archive")"
-[ "$archive_name" = "rankbuddy-${tag}.dmg" ] \
-    || die "update archive must be named rankbuddy-${tag}.dmg"
+[ "$archive_name" = "hackerbuddy-${tag}.dmg" ] \
+    || die "update archive must be named hackerbuddy-${tag}.dmg"
 
 output="./appcast.xml"
 if [ -L "$output" ] || { [ -e "$output" ] && [ ! -f "$output" ]; }; then
@@ -28,7 +28,7 @@ server_url="${GITHUB_SERVER_URL:-https://github.com}"
 [[ "$server_url" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] \
     || die "GITHUB_SERVER_URL must be an HTTPS origin without credentials, path, query, or fragment"
 server_url="${server_url%/}"
-repository="${GITHUB_REPOSITORY:-adamtheturtle/rankbuddy}"
+repository="${GITHUB_REPOSITORY:-adamtheturtle/hackerbuddy}"
 [[ "$repository" =~ ^[A-Za-z0-9](-?[A-Za-z0-9])*/[A-Za-z0-9._-]+$ ]] \
     || die "GITHUB_REPOSITORY must be owner/repo"
 case "$repository" in
@@ -37,7 +37,7 @@ esac
 download_prefix="${server_url}/${repository}/releases/download/${tag}/"
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-resolved="$repo_root/rankbuddy-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+resolved="$repo_root/hackerbuddy-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 resolved_version="$(jq -er '.pins[] | select(.identity == "sparkle") | .state.version' "$resolved")" \
     || die "could not resolve Sparkle version from $resolved"
 sparkle_version="${SPARKLE_VERSION:-$resolved_version}"
@@ -82,7 +82,7 @@ cp "$archive" "$archives_dir/$archive_name"
     "$archives_dir"
 # Verify the exact enclosure against the app's key before replacing a previous feed.
 unset SPARKLE_PRIVATE_ED_KEY
-app="${RANKBUDDY_APP_PATH:-DerivedData-Release/Build/Products/Release/rankbuddy-macos.app}"
+app="${HACKERBUDDY_APP_PATH:-DerivedData-Release/Build/Products/Release/hackerbuddy-macos.app}"
 swift "$repo_root/scripts/check-appcast.swift" "$archive" "$download_prefix$archive_name" \
     "$app/Contents/Info.plist" "$archives_dir/appcast.xml"
 output_tmp="$(mktemp ./appcast.xml.tmp.XXXXXX)"

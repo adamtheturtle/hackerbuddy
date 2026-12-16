@@ -38,7 +38,7 @@ if "--output" in args:
     if os.environ.get("TEST_NO_REPORT") == "1":
         sys.exit(2)
     count = int(os.environ.get("TEST_FINDINGS", "0"))
-    findings = [{"file": "rankbuddy-macos/First.swift", "line": i + 1, "character": 1,
+    findings = [{"file": "hackerbuddy-macos/First.swift", "line": i + 1, "character": 1,
                  "severity": "error", "reason": "an analyzer finding", "rule_id": "unused_declaration"}
                 for i in range(count)]
     pathlib.Path(args[args.index("--output") + 1]).write_text(json.dumps(findings))
@@ -54,12 +54,12 @@ class AnalyzerTests(unittest.TestCase):
         (self.root / "scripts").mkdir()
         self.script = self.root / "scripts/run-swiftlint-analyzer.sh"
         shutil.copy2(REPO / "scripts/run-swiftlint-analyzer.sh", self.script)
-        self.sources = {"rankbuddy-macos/First.swift", "rankbuddy-macos/Views/Other View.swift"}
-        for name in self.sources | {"rankbuddy-macosTests/Test.swift"}:
+        self.sources = {"hackerbuddy-macos/First.swift", "hackerbuddy-macos/Views/Other View.swift"}
+        for name in self.sources | {"hackerbuddy-macosTests/Test.swift"}:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("// initial\n")
-        (self.root / ".swiftlint.yml").write_text("included:\n  - rankbuddy-macos\n  - rankbuddy-macosTests\n")
+        (self.root / ".swiftlint.yml").write_text("included:\n  - hackerbuddy-macos\n  - hackerbuddy-macosTests\n")
         (self.root / ".swiftlint-analyzer-baseline.json").write_text("[]")
         (self.root / "compiler.log").touch()
         self.tool = self.root / "fake-swiftlint"
@@ -117,7 +117,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(len(self.calls()), 1)
 
     def test_project_and_package_changes_force_module_scan(self):
-        project = self.root / "rankbuddy-macos.xcodeproj"
+        project = self.root / "hackerbuddy-macos.xcodeproj"
         project.mkdir()
         for path in [project / "project.xcproj", project / "Package.resolved",
                      self.root / ".swiftlint.yml", self.root / ".swiftlint-analyzer-baseline.json"]:
@@ -136,7 +136,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(len(self.calls()), 1)
 
     def test_import_batches_analyze_each_changed_file_once(self):
-        paths = [self.root / f"rankbuddy-macos/Test {i}.swift" for i in range(33)]
+        paths = [self.root / f"hackerbuddy-macos/Test {i}.swift" for i in range(33)]
         for path in paths:
             path.touch()
         self.commit("batch")
@@ -189,7 +189,7 @@ class AnalyzerTests(unittest.TestCase):
     def test_every_finding_and_failure_status_is_preserved(self):
         result = self.run_analyzer(TEST_FINDINGS="12")
         self.assertEqual(result.returncode, 2)
-        self.assertEqual(sum(line.startswith("rankbuddy-macos/First.swift:") for line in result.stdout.splitlines()), 12)
+        self.assertEqual(sum(line.startswith("hackerbuddy-macos/First.swift:") for line in result.stdout.splitlines()), 12)
         self.assertEqual(len(self.calls()), 2)
 
     def test_a_failed_analyzer_cannot_reuse_a_stale_report(self):

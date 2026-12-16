@@ -48,9 +48,9 @@
 # they are misplaced.
 
 included:
-  - rankbuddy-macos
-  - rankbuddy-macosTests
-  - rankbuddy-macosUITests
+  - hackerbuddy-macos
+  - hackerbuddy-macosTests
+  - hackerbuddy-macosUITests
 
 excluded:
   - .context
@@ -163,13 +163,13 @@ file_header:
   required_pattern: |
     \/\/
     \/\/  SWIFTLINT_CURRENT_FILENAME
-    \/\/  rankbuddy-macos((UI)?Tests)?
+    \/\/  hackerbuddy-macos((UI)?Tests)?
     \/\/
 
 # Project-specific gates.
 custom_rules:
   # Prevent accidental competitor/old product-name leakage into user-facing strings
-  # (#21). PadBuddy is RankBuddy's design north-star, so its name legitimately appears
+  # (#21). PadBuddy is HackerBuddy's design north-star, so its name legitimately appears
   # throughout doc-comments and comments; `match_kinds: [string]` restricts this rule
   # to string literals only, so those comments are untouched while a name that would
   # actually ship to a user (a Text, label, alert, accessibility string …) fails the
@@ -179,5 +179,5 @@ custom_rules:
     regex: '(?i)(coderpad|padbuddy)'
     match_kinds:
       - string
-    message: "Don't ship CoderPad/PadBuddy product names in user-facing strings (#21); use RankBuddy."
+    message: "Don't ship CoderPad/PadBuddy product names in user-facing strings (#21); use HackerBuddy."
     severity: error
