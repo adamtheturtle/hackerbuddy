@@ -74,31 +74,45 @@ module_files="$temporary_directory/shipping.xcfilelist"
 changed_files="$temporary_directory/changed"
 trap 'rm -f "$module_files" "$changed_files"; rmdir "$temporary_directory"' EXIT
 
-# Positional paths are combined with the normal config's `included` roots:
-# a positional app directory also selected the configured test roots.
-# A positional changed file repeated that scope for every import check.
-# Script inputs preserve the intended module and individual-file scopes.
-for source_root in "${analyzer_roots[@]}"; do
-  find "$repo_root/$source_root" -name '*.swift' -print
-done > "$module_files"
+if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" == "1" ]]; then
+  find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
+elif [[ -n "$diff_base" ]]; then
+  while IFS= read -r -d '' source_file; do
+    if [[ "$source_file" == *.swift && -f "$source_file" ]]; then
+      printf '%s\0' "$source_file"
+    fi
+  done < <(git diff --name-only --diff-filter=ACMR -z "$diff_base" HEAD -- "${analyzer_roots[@]}") > "$changed_files"
+else
+  echo "warning: no parent commit is available; analyzing imports in every shipping source file" >&2
+  find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
+fi
 
-analyzer_status=0
-SCRIPT_INPUT_FILE_LIST_COUNT=1 SCRIPT_INPUT_FILE_LIST_0="$module_files" \
-  "$swiftlint_bin" analyze --use-script-input-file-lists \
-  --only-rule unused_declaration \
-  --only-rule capture_variable \
-  --only-rule typesafe_array_init \
-  --baseline "$baseline" \
-  --strict \
-  --compiler-log-path "$compiler_log" \
-  --reporter json \
-  --output "$repo_root/swiftlint-analyzer-findings.json" \
-  --quiet || analyzer_status=$?
+analyze_module() {
+  # Positional paths are combined with the normal config's `included` roots:
+  # a positional app directory also selected the configured test roots.
+  # A positional changed file repeated that scope for every import check.
+  # Script inputs preserve the intended module and individual-file scopes.
+  for source_root in "${analyzer_roots[@]}"; do
+    find "$repo_root/$source_root" -name '*.swift' -print
+  done > "$module_files"
 
-# GitHub retains only ten error annotations per step. Print every location as
-# plain text too, so the job log retains the complete report.
-if [[ -s "$repo_root/swiftlint-analyzer-findings.json" ]]; then
-  python3 - "$repo_root/swiftlint-analyzer-findings.json" <<'PYREPORT'
+  analyzer_status=0
+  SCRIPT_INPUT_FILE_LIST_COUNT=1 SCRIPT_INPUT_FILE_LIST_0="$module_files" \
+    "$swiftlint_bin" analyze --use-script-input-file-lists \
+    --only-rule unused_declaration \
+    --only-rule capture_variable \
+    --only-rule typesafe_array_init \
+    --baseline "$baseline" \
+    --strict \
+    --compiler-log-path "$compiler_log" \
+    --reporter json \
+    --output "$repo_root/swiftlint-analyzer-findings.json" \
+    --quiet || analyzer_status=$?
+
+  # GitHub retains only ten error annotations per step. Print every location as
+  # plain text too, so the job log retains the complete report.
+  if [[ -s "$repo_root/swiftlint-analyzer-findings.json" ]]; then
+    python3 - "$repo_root/swiftlint-analyzer-findings.json" <<'PYREPORT'
 import json
 import sys
 
@@ -118,45 +132,51 @@ with open(sys.argv[1]) as report:
         print(f"{path}:{line}:{column}: {level}: {message}")
         print(f"::{level} file={escape(path, property=True)},line={line},col={column}::{escape(message)}")
 PYREPORT
-fi
-if [[ "$analyzer_status" -ne 0 ]]; then
-  exit "$analyzer_status"
-fi
+  fi
+  if [[ "$analyzer_status" -ne 0 ]]; then
+    return "$analyzer_status"
+  fi
+}
 
-if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" == "1" ]]; then
-  find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
-elif [[ -n "$diff_base" ]]; then
-  while IFS= read -r -d '' source_file; do
-    if [[ "$source_file" == *.swift && -f "$source_file" ]]; then
-      printf '%s\0' "$source_file"
-    fi
-  done < <(git diff --name-only --diff-filter=ACMR -z "$diff_base" HEAD -- "${analyzer_roots[@]}") > "$changed_files"
+analyze_imports() {
+  if [[ ! -s "$changed_files" ]]; then
+    echo "SwiftLint unused-import analysis: no changed shipping Swift files"
+    return 0
+  fi
+
+  export SWIFTLINT_ANALYZER_BIN="$swiftlint_bin"
+  export SWIFTLINT_ANALYZER_COMPILER_LOG="$compiler_log"
+
+  # Parse the compiler log once per batch, preserving exact input paths.
+  # shellcheck disable=SC2016 # Variables expand in the nested bash process.
+  xargs -0 -n 16 -P "$parallel_jobs" bash -c '
+    export SCRIPT_INPUT_FILE_COUNT="$#"
+    i=0
+    for file in "$@"; do
+      export "SCRIPT_INPUT_FILE_$i=$PWD/$file"
+      i=$((i + 1))
+    done
+    "$SWIFTLINT_ANALYZER_BIN" analyze --use-script-input-files \
+      --only-rule unused_import \
+      --strict \
+      --compiler-log-path "$SWIFTLINT_ANALYZER_COMPILER_LOG" \
+      --reporter github-actions-logging \
+      --quiet
+  ' _ < "$changed_files"
+}
+
+# The module scan needs all declarations together. Independent import batches
+# can use the remaining workers while that scan runs. Keep one-worker runs
+# serial and preserve the module exit status even if both scans fail.
+if [[ "$parallel_jobs" -eq 1 || ! -s "$changed_files" ]]; then
+  analyze_module
+  analyze_imports
 else
-  echo "warning: no parent commit is available; analyzing imports in every shipping source file" >&2
-  find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
+  analyze_module &
+  module_pid=$!
+  parallel_jobs=$((parallel_jobs - 1))
+  import_status=0
+  analyze_imports || import_status=$?
+  wait "$module_pid"
+  exit "$import_status"
 fi
-
-if [[ ! -s "$changed_files" ]]; then
-  echo "SwiftLint unused-import analysis: no changed shipping Swift files"
-  exit 0
-fi
-
-export SWIFTLINT_ANALYZER_BIN="$swiftlint_bin"
-export SWIFTLINT_ANALYZER_COMPILER_LOG="$compiler_log"
-
-# Parse the compiler log once per batch, preserving exact input paths.
-# shellcheck disable=SC2016 # Variables expand in the nested bash process.
-xargs -0 -n 16 -P "$parallel_jobs" bash -c '
-  export SCRIPT_INPUT_FILE_COUNT="$#"
-  i=0
-  for file in "$@"; do
-    export "SCRIPT_INPUT_FILE_$i=$PWD/$file"
-    i=$((i + 1))
-  done
-  "$SWIFTLINT_ANALYZER_BIN" analyze --use-script-input-files \
-    --only-rule unused_import \
-    --strict \
-    --compiler-log-path "$SWIFTLINT_ANALYZER_COMPILER_LOG" \
-    --reporter github-actions-logging \
-    --quiet
-' _ < "$changed_files"
