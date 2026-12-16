@@ -1,6 +1,6 @@
 //
 //  check-appcast.swift
-//  rankbuddy-macos
+//  hackerbuddy-macos
 //
 
 import CryptoKit

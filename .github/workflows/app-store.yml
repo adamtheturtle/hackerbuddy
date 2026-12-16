@@ -43,8 +43,8 @@ jobs:
           scripts/run-xcodebuild.sh AppStoreBuild.log build \
             -quiet \
             -showBuildTimingSummary \
-            -project rankbuddy-macos.xcodeproj \
-            -scheme RankBuddy-AppStore \
+            -project hackerbuddy-macos.xcodeproj \
+            -scheme HackerBuddy-AppStore \
             -configuration Release \
             -destination 'generic/platform=macOS' \
             -derivedDataPath DerivedData-AppStore \
@@ -66,11 +66,11 @@ jobs:
       - name: Reject direct-download updater code
         run: |
           set -euo pipefail
-          app=DerivedData-AppStore/Build/Products/Release/RankBuddy-AppStore.app
+          app=DerivedData-AppStore/Build/Products/Release/HackerBuddy.app
           test -d "$app"
           test ! -e "$app/Contents/Frameworks/Sparkle.framework"
-          if nm -gj "$app/Contents/MacOS/RankBuddy-AppStore" \
-            | grep -Eq 'SPU|RankBuddyUpdates|UpdateCheckModel'; then
+          if nm -gj "$app/Contents/MacOS/HackerBuddy" \
+            | grep -Eq 'SPU|HackerBuddyUpdates|UpdateCheckModel'; then
             echo "::error::App Store product contains Sparkle/updater symbols"
             exit 1
           fi
@@ -101,9 +101,9 @@ jobs:
           scripts/validate-release-version.sh "$MARKETING_VERSION" "$build" "v$MARKETING_VERSION"
           scripts/run-xcodebuild.sh AppStoreArchive.log archive \
             -quiet -showBuildTimingSummary \
-            -project rankbuddy-macos.xcodeproj -scheme RankBuddy-AppStore \
+            -project hackerbuddy-macos.xcodeproj -scheme HackerBuddy-AppStore \
             -configuration Release -destination 'generic/platform=macOS' \
-            -archivePath "$RUNNER_TEMP/RankBuddy.xcarchive" \
+            -archivePath "$RUNNER_TEMP/HackerBuddy.xcarchive" \
             -resultBundlePath AppStoreArchive.xcresult \
             -onlyUsePackageVersionsFromResolvedFile \
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$build" \
@@ -122,12 +122,12 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          profile="$RUNNER_TEMP/RankBuddy.provisionprofile"
+          profile="$RUNNER_TEMP/HackerBuddy.provisionprofile"
           printf '%s' "$PROFILE" | base64 --decode > "$profile"
           unset PROFILE
           bash scripts/package-app-store.sh \
-            "$RUNNER_TEMP/RankBuddy.xcarchive/Products/Applications/RankBuddy-AppStore.app" \
-            "$profile" "$RUNNER_TEMP/RankBuddy.pkg"
+            "$RUNNER_TEMP/HackerBuddy.xcarchive/Products/Applications/HackerBuddy.app" \
+            "$profile" "$RUNNER_TEMP/HackerBuddy.pkg"
 
       - name: Upload to App Store Connect
         if: inputs.upload
@@ -143,5 +143,5 @@ jobs:
           trap 'rm -rf "$API_PRIVATE_KEYS_DIR"' EXIT
           printf '%s' "${ASC_KEY:?}" | base64 --decode > "$API_PRIVATE_KEYS_DIR/AuthKey_${ASC_KEY_ID:?}.p8"
           unset ASC_KEY
-          xcrun altool --upload-package "$RUNNER_TEMP/RankBuddy.pkg" \
+          xcrun altool --upload-package "$RUNNER_TEMP/HackerBuddy.pkg" \
             --api-key "$ASC_KEY_ID" --api-issuer "${ASC_ISSUER_ID:?}"

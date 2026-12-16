@@ -1,6 +1,6 @@
 # HackerRank API coverage
 
-RankBuddy uses the [official HackerRank for Work contract](https://www.hackerrank.com/work/apidocs), packaged by [HackerRankKit](https://github.com/adamtheturtle/HackerRankKit).
+HackerBuddy uses the [official HackerRank for Work contract](https://www.hackerrank.com/work/apidocs), packaged by [HackerRankKit](https://github.com/adamtheturtle/HackerRankKit).
 The SDK catalogue contains all 76 documented operations: 65 v3 operations and 11 SCIM operations.
 It includes path/query parameters, request-body schemas and referenced definitions.
 
@@ -22,7 +22,7 @@ Resource editors retrieve current settings and omit unchanged fields on partial 
 No operation picker, path/query JSON editor, or request console is needed.
 
 The embedded MCP server uses [HackerRankMCP](https://github.com/adamtheturtle/HackerRankMCP) for its tool catalogue and request handling.
-RankBuddy adapts its Keychain accounts and demo backend, and keeps activity logging, the account resource and triage prompt in the app.
+HackerBuddy adapts its Keychain accounts and demo backend, and keeps activity logging, the account resource and triage prompt in the app.
 The shared provider preserves the existing friendly tools and exposes the complete contract as `api_` tools.
 Each tool accepts nested `path`, `query` and `body` objects, with the account selected separately.
 Read tools are available by default.
@@ -91,8 +91,8 @@ These checks establish request routing and response handling, not live account p
 
 ## Package adoption
 
-Release HackerRankKit first, then HackerRankMCP, then RankBuddy.
+Release HackerRankKit first, then HackerRankMCP, then HackerBuddy.
 The app still uses HackerRankKit directly for desktop API calls.
 The app uses released HackerRankKit 0.11.1 and HackerRankMCP 0.4.1 packages.
 Tool contract tests run in HackerRankMCP against mock clients.
-RankBuddy retains tests for its host adapter and app-owned resources and prompts.
+HackerBuddy retains tests for its host adapter and app-owned resources and prompts.

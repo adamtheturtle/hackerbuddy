@@ -14,8 +14,8 @@ else
   trap 'rm -rf "$derived_data"' EXIT
   xcodebuild build-for-testing \
     -quiet \
-    -project rankbuddy-macos.xcodeproj \
-    -scheme rankbuddy-macos \
+    -project hackerbuddy-macos.xcodeproj \
+    -scheme hackerbuddy-macos \
     -testPlan Full \
     -destination "platform=macOS,arch=$(uname -m)" \
     -derivedDataPath "$derived_data" \
@@ -33,11 +33,11 @@ fi
 config="$derived_data/periphery.json"
 jq -n --arg index "$index" '{
   indexstores: [$index],
-  plists: ["rankbuddy-macos/Info.plist"],
+  plists: ["hackerbuddy-macos/Info.plist"],
   xibs: [],
   xcdatamodels: [],
   xcmappingmodels: [],
-  test_targets: ["rankbuddy-macosTests", "rankbuddy-macosUITests"]
+  test_targets: ["hackerbuddy-macosTests", "hackerbuddy-macosUITests"]
 }' > "$config"
 
 "$periphery" scan --strict --disable-update-check --generic-project-config "$config"

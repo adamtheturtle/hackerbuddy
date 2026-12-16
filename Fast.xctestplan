@@ -10,18 +10,18 @@
   ],
   "defaultOptions" : {
     "targetForVariableExpansion" : {
-      "containerPath" : "container:rankbuddy-macos.xcodeproj",
+      "containerPath" : "container:hackerbuddy-macos.xcodeproj",
       "identifier" : "000000000000000100000000",
-      "name" : "rankbuddy-macos"
+      "name" : "hackerbuddy-macos"
     }
   },
   "testTargets" : [
     {
       "parallelizable" : true,
       "target" : {
-        "containerPath" : "container:rankbuddy-macos.xcodeproj",
+        "containerPath" : "container:hackerbuddy-macos.xcodeproj",
         "identifier" : "662C2C542FEC525200FE99C0",
-        "name" : "rankbuddy-macosTests"
+        "name" : "hackerbuddy-macosTests"
       }
     }
   ],

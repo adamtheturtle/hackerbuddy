@@ -1,6 +1,6 @@
 {
-  "name": "RankBuddy",
-  "short_name": "RankBuddy",
+  "name": "HackerBuddy",
+  "short_name": "HackerBuddy",
   "description": "A native macOS client for the HackerRank for Work API, with a built-in MCP server.",
   "icons": [
     { "src": "assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml" }

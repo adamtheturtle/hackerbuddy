@@ -1,8 +1,8 @@
 # Mac App Store release
 
-RankBuddy has a distinct `RankBuddy-AppStore` target and shared scheme.
+HackerBuddy has a distinct `HackerBuddy-AppStore` target and shared scheme.
 It uses the App Store sandbox entitlements and deliberately does not link Sparkle.
-Direct-download builds continue to use the `rankbuddy-macos` scheme.
+Direct-download builds continue to use the `hackerbuddy-macos` scheme.
 
 ## Required GitHub secrets
 
@@ -21,14 +21,14 @@ Before upload, the validator checks the signature, sandbox, profile expiration, 
 To check a locally exported App Store installer without uploading it, run
 
 ```sh
-python3 scripts/check_appstore_provisioning.py /path/to/RankBuddy.pkg --team 6L9H6Q8CUF --bundle com.adamdangoor.rankbuddy
+python3 scripts/check_appstore_provisioning.py /path/to/HackerBuddy.pkg --team 6L9H6Q8CUF --bundle com.adamdangoor.rankbuddy
 ```
 
 ## App Review
 
 Use the deterministic demo account so review never needs production credentials:
 
-1. Launch RankBuddy.
+1. Launch HackerBuddy.
 2. Open Settings → Accounts.
 3. Add an account with the token `demo`.
 4. Browse Tests, Questions, Interviews, People, and Teams.
@@ -36,5 +36,5 @@ Use the deterministic demo account so review never needs production credentials:
 The demo uses sanitized in-process fixtures and runs offline.
 The `DemoSmokeTests` screenshot methods capture each primary screen in light and dark appearance for store metadata and review.
 
-RankBuddy's manifest `PrivacyInfo.xcprivacy` disables tracking and leaves `NSPrivacyCollectedDataTypes` empty.
+HackerBuddy's manifest `PrivacyInfo.xcprivacy` disables tracking and leaves `NSPrivacyCollectedDataTypes` empty.
 Its HTTPS traffic uses exempt operating-system cryptography, recorded by `ITSAppUsesNonExemptEncryption=false`.

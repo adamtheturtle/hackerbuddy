@@ -1,4 +1,4 @@
-# Releasing RankBuddy
+# Releasing HackerBuddy
 
 Direct-download releases are built only from `vMAJOR.MINOR.PATCH` tags.
 The release workflow stamps the marketing version from the tag and uses the full Git commit count as its monotonically increasing build number.
@@ -32,8 +32,8 @@ scripts/validate-release-version.sh "$version" "$build" "v$version"
 scripts/run-xcodebuild.sh ReleaseBuild.log build \
   -quiet \
   -showBuildTimingSummary \
-  -project rankbuddy-macos.xcodeproj \
-  -scheme rankbuddy-macos \
+  -project hackerbuddy-macos.xcodeproj \
+  -scheme hackerbuddy-macos \
   -configuration Release \
   -destination 'generic/platform=macOS' \
   -derivedDataPath DerivedData-Release \
@@ -46,11 +46,11 @@ scripts/run-xcodebuild.sh ReleaseBuild.log build \
   CODE_SIGNING_ALLOWED=NO
 
 SIGNING_IDENTITY='Developer ID Application: Name (TEAMID)' \
-PROVISIONING_PROFILE=/path/to/RankBuddy-DeveloperID.provisionprofile \
-NOTARY_KEYCHAIN_PROFILE=rankbuddy-notary \
+PROVISIONING_PROFILE=/path/to/HackerBuddy-DeveloperID.provisionprofile \
+NOTARY_KEYCHAIN_PROFILE=hackerbuddy-notary \
 scripts/package-and-notarize.sh \
-  DerivedData-Release/Build/Products/Release/rankbuddy-macos.app \
-  "rankbuddy-v$version.dmg"
+  DerivedData-Release/Build/Products/Release/hackerbuddy-macos.app \
+  "hackerbuddy-v$version.dmg"
 ```
 
 The packaging script expands Xcode entitlement placeholders and validates the profile's distribution type, expiry, team, application identifier, certificate and restricted entitlements.
@@ -66,4 +66,4 @@ Preflight and CI check that the resolved tool version is supported and that sign
 The direct-download workflow enables Sparkle’s installer service and grants access to its two bundle-specific Mach services during signing.
 Tagged Release builds read the stable `releases/latest/download/appcast.xml` URL; ordinary Debug builds remain updater-free.
 Before publication, the release workflow verifies the enclosure URL, byte count and Ed25519 signature against the DMG and the public key embedded in the app.
-Set `RANKBUDDY_APP_PATH` when signing a local build outside the release build directory.
+Set `HACKERBUDDY_APP_PATH` when signing a local build outside the release build directory.

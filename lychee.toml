@@ -1,4 +1,4 @@
-# Broken-link checker config for the RankBuddy website (docs/).
+# Broken-link checker config for the HackerBuddy website (docs/).
 
 # A dead link is the worst failure mode, so we fail on real 4xx/5xx. Treat any
 # 2xx as success and tolerate 429: popular hosts rate-limit anonymous HEAD/GET

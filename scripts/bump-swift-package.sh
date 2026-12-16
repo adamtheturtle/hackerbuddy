@@ -27,8 +27,8 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][A-Za-z0-9.-]+)?$ ]]; then
 fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-project_file="$repo_root/rankbuddy-macos.xcodeproj/project.xcproj"
-resolved_file="$repo_root/rankbuddy-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+project_file="$repo_root/hackerbuddy-macos.xcodeproj/project.xcproj"
+resolved_file="$repo_root/hackerbuddy-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 
 for command_name in ruby xcodebuild; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
@@ -64,8 +64,8 @@ fi
 cd "$repo_root"
 xcodebuild -resolvePackageDependencies \
   -quiet \
-  -project rankbuddy-macos.xcodeproj \
-  -scheme rankbuddy-macos
+  -project hackerbuddy-macos.xcodeproj \
+  -scheme hackerbuddy-macos
 
 ruby -rjson - "$resolved_file" "$package_name" "$version" <<'RUBY'
 path, package, expected = ARGV

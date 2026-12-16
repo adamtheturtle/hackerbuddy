@@ -1,6 +1,6 @@
 # Dependency & CI supply-chain policy
 
-This document records how RankBuddy keeps its GitHub Actions and Swift package dependencies current without silently drifting the build toolchain or running unreviewed automation.
+This document records how HackerBuddy keeps its GitHub Actions and Swift package dependencies current without silently drifting the build toolchain or running unreviewed automation.
 It is the human-readable counterpart to [`.github/dependabot.yml`](../.github/dependabot.yml) and [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 ## GitHub Actions
@@ -19,7 +19,7 @@ It is the human-readable counterpart to [`.github/dependabot.yml`](../.github/de
   Packages resolve anonymously.
 - **One downstream tracker per release.**
   Keep individual bugs upstream.
-  For an owned package release, dispatch the **Track package release** workflow (or run `scripts/create-package-adoption-issue.sh`) to create one idempotent RankBuddy adoption issue containing the upstream issue checklist.
+  For an owned package release, dispatch the **Track package release** workflow (or run `scripts/create-package-adoption-issue.sh`) to create one idempotent HackerBuddy adoption issue containing the upstream issue checklist.
 - **Pinning discipline.**
   - `buddy-kit` itself is pinned to an **exact released version** (never a branch or floating range), so every build is reproducible.
   - Transitive requirements follow their packages' manifests; the committed resolution file records the exact graph used by CI.
@@ -27,7 +27,7 @@ It is the human-readable counterpart to [`.github/dependabot.yml`](../.github/de
 
 ### FastList usage audit
 
-RankBuddy intentionally has one `FastList` construction point: `Views/LoadableList.swift`.
+HackerBuddy intentionally has one `FastList` construction point: `Views/LoadableList.swift`.
 Tests, Questions, Interviews, People, Teams, and Candidates configure that app-owned wrapper rather than building package-specific lists themselves.
 The app still needs the macOS recycled `NSTableView` primitive for large, paginated collections.
 
@@ -35,11 +35,11 @@ The packages used by `LoadableList` are grouped by owner:
 
 - **Retain as platform primitives:** selection binding, recycled hosted rows, double-click and Return activation, native row context menus and drag sessions, scroll-to-row, top-row reporting, and end-of-viewport reporting.
 - **Already app-owned:** row height (`FastListRowMetrics`), favourite state and drag payloads, menu construction (`rowMenuItems`), copy/CSV transfer models, pagination retry/loading UI, scroll persistence, and detail activation.
-- **Compatibility conveniences to migrate when FastList deprecates them:** `reloadID` (currently used to rebuild recycled favourite accessories) and `onCopyCommand` (currently supplied by RankBuddy's `RowTransfer` providers).
+- **Compatibility conveniences to migrate when FastList deprecates them:** `reloadID` (currently used to rebuild recycled favourite accessories) and `onCopyCommand` (currently supplied by HackerBuddy's `RowTransfer` providers).
   Their replacements should remain in `LoadableList`, not move domain behavior into the package.
 
 This boundary matches the reduced shared direction tracked in [`FastList#4`](https://github.com/adamtheturtle/FastList/issues/4).
-New RankBuddy features must be implemented in `LoadableList` or another app-owned layer unless they are required by the recycled-table primitive itself.
+New HackerBuddy features must be implemented in `LoadableList` or another app-owned layer unless they are required by the recycled-table primitive itself.
 
 ## Build & lint tool versions
 
@@ -90,11 +90,11 @@ Workflows added later (release, website deploy) must declare the **minimum** add
 ## HackerRank MCP tools
 
 `HackerRankMCP` owns shared tool schemas, validation and API dispatch.
-RankBuddy uses its public context and client-factory hooks for stored accounts and the demo backend.
+HackerBuddy uses its public context and client-factory hooks for stored accounts and the demo backend.
 The app keeps its MCP activity log, account resource and triage prompt.
 The desktop UI also depends directly on `HackerRankKit`.
 
-Adoption order: HackerRankKit release, HackerRankMCP release, then RankBuddy.
+Adoption order: HackerRankKit release, HackerRankMCP release, then HackerBuddy.
 The app uses exact release requirements for HackerRankKit 0.12.1 and HackerRankMCP 0.5.0.
 Question edits use the SDK metadata helper to preserve required remote fields and stop before writing if the snapshot is incomplete.
 Native question forms derive known types from the SDK and keep text answers distinct from option indices.

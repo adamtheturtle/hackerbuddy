@@ -7,14 +7,14 @@ set -euo pipefail
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 app="${1:-}"
-dmg="${2:-rankbuddy.dmg}"
+dmg="${2:-hackerbuddy.dmg}"
 [[ -d "$app" ]] || die "usage: $0 <path-to-.app> [output.dmg]"
 : "${SIGNING_IDENTITY:?set SIGNING_IDENTITY}"
 : "${PROVISIONING_PROFILE:?set PROVISIONING_PROFILE to a matching Developer ID profile}"
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
-entitlements="${ENTITLEMENTS:-$repo_root/rankbuddy-macos/rankbuddy-macos.entitlements}"
+entitlements="${ENTITLEMENTS:-$repo_root/hackerbuddy-macos/hackerbuddy-macos.entitlements}"
 [[ -f "$entitlements" ]] || die "entitlements not found: $entitlements"
 
 # SIGNING_IDENTITY_NAME supplies the certificate name when signing by hash.
@@ -60,7 +60,7 @@ staging="$work/dmg"
 mkdir -p "$staging"
 cp -R "$app" "$staging/"
 ln -s /Applications "$staging/Applications"
-hdiutil create -volname RankBuddy -srcfolder "$staging" -fs HFS+ -format UDZO -ov "$dmg"
+hdiutil create -volname HackerBuddy -srcfolder "$staging" -fs HFS+ -format UDZO -ov "$dmg"
 codesign --force --timestamp --sign "$SIGNING_IDENTITY" "$dmg"
 
 credentials=()

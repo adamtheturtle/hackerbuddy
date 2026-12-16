@@ -20,7 +20,7 @@ class AppcastTests(unittest.TestCase):
         self.tools.mkdir()
         self.work = self.root / "work"
         self.work.mkdir()
-        self.archive = self.root / "rankbuddy-v1.2.3.dmg"
+        self.archive = self.root / "hackerbuddy-v1.2.3.dmg"
         self.archive.write_bytes(b"synthetic update archive")
         self.log = self.root / "download.json"
         self.tar_log = self.root / "extracted"
@@ -59,7 +59,7 @@ pathlib.Path(sys.argv[sys.argv.index("-o") + 1]).write_bytes(b"untrusted downloa
         result = self.run_generator()
         self.assertIn("Sparkle archive checksum mismatch", result.stderr)
         data = json.loads(self.log.read_text())
-        resolved = json.loads((REPO / "rankbuddy-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved").read_text())
+        resolved = json.loads((REPO / "hackerbuddy-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved").read_text())
         version = next(pin["state"]["version"] for pin in resolved["pins"] if pin["identity"] == "sparkle")
         self.assertIn(f"https://github.com/sparkle-project/Sparkle/releases/download/{version}/Sparkle-{version}.tar.xz", data["args"])
 
@@ -81,7 +81,7 @@ pathlib.Path(sys.argv[sys.argv.index("-o") + 1]).write_bytes(b"untrusted downloa
                 self.assert_rejected_before_download(tag=tag)
 
     def test_archive_name_must_identify_the_same_release(self):
-        for name in ("update.dmg", "rankbuddy-v1.2.3 copy.dmg", "rankbuddy-v1.2.4.dmg", "rankbuddy-v1.2.3.dmg?x"):
+        for name in ("update.dmg", "hackerbuddy-v1.2.3 copy.dmg", "hackerbuddy-v1.2.4.dmg", "hackerbuddy-v1.2.3.dmg?x"):
             with self.subTest(name=name):
                 archive = self.root / name
                 archive.write_bytes(b"archive")

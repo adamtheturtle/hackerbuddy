@@ -56,8 +56,8 @@ jobs:
           scripts/run-xcodebuild.sh ReleaseBuild.log build \
             -quiet \
             -showBuildTimingSummary \
-            -project rankbuddy-macos.xcodeproj \
-            -scheme rankbuddy-macos \
+            -project hackerbuddy-macos.xcodeproj \
+            -scheme hackerbuddy-macos \
             -configuration Release \
             -destination 'generic/platform=macOS' \
             -derivedDataPath DerivedData-Release \
@@ -69,7 +69,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-          plist=DerivedData-Release/Build/Products/Release/rankbuddy-macos.app/Contents/Info.plist
+          plist=DerivedData-Release/Build/Products/Release/hackerbuddy-macos.app/Contents/Info.plist
           plutil -replace SUFeedURL -string "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/appcast.xml" "$plist"
           plutil -replace SUPublicEDKey -string "$SPARKLE_PUBLIC_ED_KEY" "$plist"
           plutil -replace SUEnableInstallerLauncherService -bool YES "$plist"
@@ -114,11 +114,11 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
-          profile="$RUNNER_TEMP/RankBuddy-DeveloperID.provisionprofile"
+          profile="$RUNNER_TEMP/HackerBuddy-DeveloperID.provisionprofile"
           (umask 077; printf '%s' "$DEVELOPER_ID_PROFILE" | base64 --decode > "$profile")
           PROVISIONING_PROFILE="$profile" scripts/package-and-notarize.sh \
-            DerivedData-Release/Build/Products/Release/rankbuddy-macos.app \
-            "rankbuddy-${GITHUB_REF_NAME}.dmg"
+            DerivedData-Release/Build/Products/Release/hackerbuddy-macos.app \
+            "hackerbuddy-${GITHUB_REF_NAME}.dmg"
 
       - name: Generate release notes
         run: scripts/release-notes.sh > RELEASE_NOTES.md
@@ -133,7 +133,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            "rankbuddy-${GITHUB_REF_NAME}.dmg" \
+            "hackerbuddy-${GITHUB_REF_NAME}.dmg" \
             appcast.xml \
             --title "$GITHUB_REF_NAME" \
             --notes-file RELEASE_NOTES.md

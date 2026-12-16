@@ -3,31 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy policy — RankBuddy</title>
-  <meta name="description" content="How RankBuddy handles your HackerRank credentials and data.">
+  <title>Privacy policy — HackerBuddy</title>
+  <meta name="description" content="How HackerBuddy handles your HackerRank credentials and data.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="wrap doc-page">
-    <p><a href="index.html">← RankBuddy</a></p>
+    <p><a href="index.html">← HackerBuddy</a></p>
     <h1>Privacy policy</h1>
-    <p class="note">This describes the privacy design of RankBuddy. It will be finalised before the first public release.</p>
+    <p class="note">This describes the privacy design of HackerBuddy. It will be finalised before the first public release.</p>
 
-    <h2>What RankBuddy stores</h2>
-    <p>RankBuddy stores the HackerRank personal access token you enter in the macOS Keychain and app preferences locally on your Mac. The token is sent only to HackerRank when it is needed for an API request. Except for favourites synchronized through iCloud as described below, RankBuddy does not transmit your local preferences.</p>
-    <p>To display lists quickly after a relaunch, RankBuddy also caches the first API page for each account and section as JSON in its sandboxed <code>Library/Caches/ListPageCache</code> directory. The cache can contain the fields returned for tests, candidates, questions, interviews, people, and teams—including candidate names, email addresses, scores, assessment status, and related recruiting metadata. It also stores pagination cursors and result counts, but not the HackerRank access token.</p>
-    <p>Each cached page is replaced after a newer first page loads. RankBuddy does not currently apply a time-based expiry. macOS may purge files in the Caches directory, and RankBuddy clears an account's list-page cache when that account's token or server changes. Removing an account from RankBuddy does not currently remove its list-page cache; deleting RankBuddy's sandbox container as described below removes it.</p>
-    <p>When iCloud key-value storage is available, RankBuddy automatically sends favourites to Apple iCloud so they can synchronize between your devices. Each favourite contains the RankBuddy account UUID, collection type (test, question, or interview), HackerRank item ID, and display title. It does not contain an access token or the item's full API response. RankBuddy has no in-app iCloud-sync switch; when the iCloud capability or account is unavailable, favourites remain local and no synchronization occurs.</p>
-    <p>Favourites use whole-list, last-writer-wins synchronization. Adding, renaming, or removing a favourite uploads the revised list; removing all favourites while iCloud sync is active uploads an empty list. Removing a RankBuddy account also prunes its favourites the next time the app reconciles its account list. Uninstalling RankBuddy, deleting its local container, or losing iCloud access does not by itself delete the value already held by iCloud. To request its removal through RankBuddy, remove all favourites while still signed in and allow the empty list to synchronize before uninstalling. Apple's own iCloud retention and backup practices also apply.</p>
+    <h2>What HackerBuddy stores</h2>
+    <p>HackerBuddy stores the HackerRank personal access token you enter in the macOS Keychain and app preferences locally on your Mac. The token is sent only to HackerRank when it is needed for an API request. Except for favourites synchronized through iCloud as described below, HackerBuddy does not transmit your local preferences.</p>
+    <p>To display lists quickly after a relaunch, HackerBuddy also caches the first API page for each account and section as JSON in its sandboxed <code>Library/Caches/ListPageCache</code> directory. The cache can contain the fields returned for tests, candidates, questions, interviews, people, and teams—including candidate names, email addresses, scores, assessment status, and related recruiting metadata. It also stores pagination cursors and result counts, but not the HackerRank access token.</p>
+    <p>Each cached page is replaced after a newer first page loads. HackerBuddy does not currently apply a time-based expiry. macOS may purge files in the Caches directory, and HackerBuddy clears an account's list-page cache when that account's token or server changes. Removing an account from HackerBuddy does not currently remove its list-page cache; deleting HackerBuddy's sandbox container as described below removes it.</p>
+    <p>When iCloud key-value storage is available, HackerBuddy automatically sends favourites to Apple iCloud so they can synchronize between your devices. Each favourite contains the HackerBuddy account UUID, collection type (test, question, or interview), HackerRank item ID, and display title. It does not contain an access token or the item's full API response. HackerBuddy has no in-app iCloud-sync switch; when the iCloud capability or account is unavailable, favourites remain local and no synchronization occurs.</p>
+    <p>Favourites use whole-list, last-writer-wins synchronization. Adding, renaming, or removing a favourite uploads the revised list; removing all favourites while iCloud sync is active uploads an empty list. Removing a HackerBuddy account also prunes its favourites the next time the app reconciles its account list. Uninstalling HackerBuddy, deleting its local container, or losing iCloud access does not by itself delete the value already held by iCloud. To request its removal through HackerBuddy, remove all favourites while still signed in and allow the empty list to synchronize before uninstalling. Apple's own iCloud retention and backup practices also apply.</p>
 
-    <h2>Who RankBuddy talks to</h2>
-    <p>RankBuddy contacts the HackerRank for Work API to fetch the data you ask it to display. There are no analytics services, advertising SDKs, or third-party telemetry endpoints.</p>
-    <p>A direct-download build may also use Sparkle to check for software updates. When that build includes an <code>SUFeedURL</code>, a manual update check—or automatic checks after you allow them—contacts the HTTPS host named in that URL to download its appcast. The host can receive the usual network metadata, including your IP address and HTTP request headers identifying RankBuddy and its version. RankBuddy does not enable Sparkle's optional system-profile reporting.</p>
+    <h2>Who HackerBuddy talks to</h2>
+    <p>HackerBuddy contacts the HackerRank for Work API to fetch the data you ask it to display. There are no analytics services, advertising SDKs, or third-party telemetry endpoints.</p>
+    <p>A direct-download build may also use Sparkle to check for software updates. When that build includes an <code>SUFeedURL</code>, a manual update check—or automatic checks after you allow them—contacts the HTTPS host named in that URL to download its appcast. The host can receive the usual network metadata, including your IP address and HTTP request headers identifying HackerBuddy and its version. HackerBuddy does not enable Sparkle's optional system-profile reporting.</p>
     <p>The current prerelease build has no update-feed URL configured and therefore does not contact an appcast host. The host will be identified here when the release feed is configured.</p>
 
-    <h2>What RankBuddy does not do</h2>
+    <h2>What HackerBuddy does not do</h2>
     <ul>
       <li>It does not collect usage analytics or crash data on a third-party server.</li>
       <li>It does not sell or share your data.</li>
@@ -35,21 +35,21 @@
     </ul>
 
     <h2>Your data, your control</h2>
-    <p>Removing an account in RankBuddy removes that account and token from RankBuddy's current Keychain account list. Moving the RankBuddy app to the Trash does <strong>not</strong> automatically erase its other data.</p>
+    <p>Removing an account in HackerBuddy removes that account and token from HackerBuddy's current Keychain account list. Moving the HackerBuddy app to the Trash does <strong>not</strong> automatically erase its other data.</p>
     <p>After the app is removed, the following may remain:</p>
     <ul>
-      <li>preferences, cached API responses, and the local MCP activity log in RankBuddy's sandbox container;</li>
-      <li>RankBuddy account or recovery items in the macOS Keychain;</li>
+      <li>preferences, cached API responses, and the local MCP activity log in HackerBuddy's sandbox container;</li>
+      <li>HackerBuddy account or recovery items in the macOS Keychain;</li>
       <li>favourites synchronized through iCloud key-value storage; and</li>
-      <li>RankBuddy MCP entries that you installed in another application's configuration.</li>
+      <li>HackerBuddy MCP entries that you installed in another application's configuration.</li>
     </ul>
     <p>For a complete removal:</p>
     <ol>
-      <li>While RankBuddy is still installed, remove its accounts in Account Settings and remove all favourites so those changes can synchronize to iCloud.</li>
-      <li>Quit RankBuddy and remove the app.</li>
-      <li>Delete only RankBuddy's container at <code>~/Library/Containers/com.adamdangoor.rankbuddy</code>. If present, also delete <code>~/Library/Preferences/com.adamdangoor.rankbuddy.plist</code>.</li>
-      <li>Open Keychain Access, search for <code>com.adamdangoor.rankbuddy</code>, inspect the results, and delete the RankBuddy items.</li>
-      <li>Remove the RankBuddy MCP server entry from each MCP client where you installed it.</li>
+      <li>While HackerBuddy is still installed, remove its accounts in Account Settings and remove all favourites so those changes can synchronize to iCloud.</li>
+      <li>Quit HackerBuddy and remove the app.</li>
+      <li>Delete only HackerBuddy's container at <code>~/Library/Containers/com.adamdangoor.rankbuddy</code>. If present, also delete <code>~/Library/Preferences/com.adamdangoor.rankbuddy.plist</code>.</li>
+      <li>Open Keychain Access, search for <code>com.adamdangoor.rankbuddy</code>, inspect the results, and delete the HackerBuddy items.</li>
+      <li>Remove the HackerBuddy MCP server entry from each MCP client where you installed it.</li>
     </ol>
     <p>Deleting these locations is permanent. Check each path and Keychain item carefully before removal; do not delete the surrounding Library, Containers, Preferences, or Keychain contents.</p>
 
@@ -58,7 +58,7 @@
 
     <footer>
       <div>
-        <p>RankBuddy is an independent project and is not affiliated with or endorsed by HackerRank.</p>
+        <p>HackerBuddy is an independent project and is not affiliated with or endorsed by HackerRank.</p>
       </div>
     </footer>
   </main>
