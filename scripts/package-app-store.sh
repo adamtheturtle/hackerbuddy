@@ -55,13 +55,23 @@ values["com.apple.developer.team-identifier"] = team
 (root / "entitlements.plist").write_bytes(plistlib.dumps(values))
 PY
 
-cp "$profile" "$app/Contents/embedded.provisionprofile"
+# The workflow creates secrets with umask 077. The installed profile and
+# code signature must also be readable by users other than the installer.
+umask 022
+install -m 0644 "$profile" "$app/Contents/embedded.provisionprofile"
 identity="$(cat "$tmp/app")"
 for dylib in "$app"/Contents/Frameworks/*.dylib; do
   [[ -f "$dylib" ]] || continue
   codesign --force --sign "$identity" "$dylib"
 done
 codesign --force --sign "$identity" --entitlements "$tmp/entitlements.plist" "$app"
+# Check the actual signed bundle before sending it to App Store Connect.
+iconutil -c iconset "$app/Contents/Resources/AppIcon.icns" -o "$tmp/AppIcon.iconset"
+test -s "$tmp/AppIcon.iconset/icon_512x512@2x.png"
+if [[ -n "$(find "$app" \( -type f ! -perm -004 -o -type d ! -perm -005 \) -print)" ]]; then
+  echo "App bundle includes files inaccessible to non-root users" >&2
+  exit 1
+fi
 productbuild --component "$app" /Applications --sign "$(cat "$tmp/installer")" "$package"
 pkgutil --check-signature "$package"
 python3 "$scripts/check_appstore_provisioning.py" "$package" --team "$team" --bundle "$bundle"
