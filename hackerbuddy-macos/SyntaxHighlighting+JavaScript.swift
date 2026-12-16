@@ -3,8 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import Foundation
-
 extension SyntaxHighlighter {
     // Template interpolation is a small nested lexer: braces can nest, and quoted strings,
     // comments, or nested templates inside an expression must not close the outer template.

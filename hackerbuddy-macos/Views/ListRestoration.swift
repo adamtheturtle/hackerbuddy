@@ -3,8 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import Foundation
-
 /// Pure decision for restoring a list's prior position on load (#19): given the ids persisted
 /// for the last-opened detail and the free-scroll anchor, and the items that just loaded, work
 /// out what (if anything) to restore. Kept apart from `LoadableList` so the precedence and the

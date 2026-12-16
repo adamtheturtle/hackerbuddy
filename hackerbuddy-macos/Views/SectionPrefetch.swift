@@ -3,7 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import Foundation
 import HackerRankKit
 
 /// Warms each sidebar section's first-page cache for the active account in the background, so the

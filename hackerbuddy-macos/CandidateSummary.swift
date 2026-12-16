@@ -6,8 +6,8 @@
 #if canImport(FoundationModels) && arch(arm64)
     import FoundationModels
 #endif
+import Foundation
 import HackerRankKit
-import SwiftUI
 
 /// Assembles the factual brief that feeds the on-device candidate summary (#93).
 ///

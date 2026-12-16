@@ -3,8 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import Foundation
-
 /// A declarative filter facet for `LoadableList` (#55): a named field whose distinct values
 /// become a multi-select dropdown in the facet bar. Each screen lists its own facets the way
 /// it lists `sortOptions`. `values` returns the item's value(s) for the facet — one element for

@@ -3,7 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import BuddyDesignSystem
 import Flow
 import HackerRankKit
 import SwiftUI

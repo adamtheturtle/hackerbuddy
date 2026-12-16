@@ -10,9 +10,9 @@ scripts="$(cd "$(dirname "$0")" && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-test -f "$app/Contents/MacOS/HackerBuddy-AppStore"
+test -f "$app/Contents/MacOS/HackerBuddy"
 test ! -e "$app/Contents/Frameworks/Sparkle.framework"
-nm -gj "$app/Contents/MacOS/HackerBuddy-AppStore" > "$tmp/symbols"
+nm -gj "$app/Contents/MacOS/HackerBuddy" > "$tmp/symbols"
 if grep -Eq 'SPU|HackerBuddyUpdates|UpdateCheckModel' "$tmp/symbols"; then
   echo "Unexpected updater symbols in App Store executable" >&2
   exit 1

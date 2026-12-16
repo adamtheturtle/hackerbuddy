@@ -4,7 +4,7 @@
 //
 
 import Foundation
-import OSLog
+import os
 
 nonisolated struct SavedSearchSyncPayload: Codable {
     let searches: [String: [SavedSearch]]

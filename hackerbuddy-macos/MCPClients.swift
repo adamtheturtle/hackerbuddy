@@ -3,7 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import Foundation
 import enum MCPClientInstall.MCPDesktopClient
 import struct MCPClientInstall.MCPServerSpec
 

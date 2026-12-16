@@ -4,7 +4,6 @@
 //
 
 import BuddyAppKit
-import Foundation
 
 nonisolated struct ApplicationStartupGate {
     private var hasStarted = false

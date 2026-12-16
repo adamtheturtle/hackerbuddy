@@ -3,7 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import AppKit
 import BuddyAppKit
 import BuddyDesignSystem
 import SwiftUI

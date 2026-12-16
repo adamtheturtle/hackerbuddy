@@ -59,7 +59,7 @@
 			<key>NSMessage</key>
 			<string>openInHackerBuddy</string>
 			<key>NSPortName</key>
-			<string>hackerbuddy-macos</string>
+			<string>$(PRODUCT_NAME)</string>
 			<!-- The handler reads the selected text (.string); a selected URL arrives as plain text. -->
 			<key>NSSendTypes</key>
 			<array>

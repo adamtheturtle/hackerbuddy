@@ -4,8 +4,8 @@
 //
 
 import AsyncAlgorithms
+import Foundation
 import HackerRankKit
-import SwiftUI
 
 /// The list auto-refresh loop (#69), split out so `LoadableList.swift` stays under the
 /// file-length limit. Driven by the General settings cadence, independent of the background

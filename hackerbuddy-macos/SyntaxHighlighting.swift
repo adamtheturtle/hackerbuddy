@@ -3,7 +3,7 @@
 //  hackerbuddy-macos
 //
 
-import SwiftUI
+import Foundation
 
 /// The kind of token a syntax span represents, mapped to a colour by the theme (#94).
 nonisolated enum TokenKind: Equatable {

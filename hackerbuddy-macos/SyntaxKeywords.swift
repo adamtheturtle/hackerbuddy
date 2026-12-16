@@ -3,8 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import Foundation
-
 extension SyntaxHighlighter {
     nonisolated static let swiftKeywords: Set<String> = [
         "associatedtype", "class", "deinit", "enum", "extension", "func", "import", "init",

@@ -8,7 +8,7 @@ import BuddyAppKit
 import CoreSpotlight
 import Foundation
 import HackerRankKit
-import OSLog
+import os
 
 /// A findable HackerBuddy object — a test, question, or interview — exposed to Spotlight and
 /// Shortcuts (#24). One entity type covers the three top-level collections (each carries its

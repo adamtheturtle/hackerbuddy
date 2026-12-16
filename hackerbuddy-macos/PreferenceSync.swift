@@ -4,7 +4,7 @@
 //
 
 import Foundation
-import OSLog
+import os
 
 nonisolated enum SyncedPreferenceValue: Codable, Equatable {
     case bool(Bool)

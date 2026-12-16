@@ -4,7 +4,6 @@
 //
 
 import AppKit
-import BuddyDesignSystem
 import HackerRankKit
 import PrintableView
 import SwiftUI

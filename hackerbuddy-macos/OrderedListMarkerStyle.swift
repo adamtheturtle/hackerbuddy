@@ -3,8 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import Foundation
-
 nonisolated enum OrderedListMarkerStyle: Equatable {
     case decimal
     case lowerAlpha

@@ -11,7 +11,6 @@
 //
 
 import AppKit
-import SwiftUI
 import UniformTypeIdentifiers
 
 extension UTType {

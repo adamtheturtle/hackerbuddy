@@ -3,7 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import BuddyAppKit
 import SwiftUI
 
 /// The auto-load policy for client-side filtering (#86), factored out of the (generic) list so

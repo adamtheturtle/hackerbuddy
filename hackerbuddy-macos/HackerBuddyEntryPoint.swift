@@ -3,7 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import Foundation
 import MCPKit
 import SwiftUI
 

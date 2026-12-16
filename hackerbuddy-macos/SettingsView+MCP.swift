@@ -3,7 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import BuddyAppKit
 import SwiftUI
 
 /// The MCP setup + activity sections, split out so `SettingsView.swift` stays under the

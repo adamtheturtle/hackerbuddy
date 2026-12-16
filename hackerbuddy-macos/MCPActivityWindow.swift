@@ -7,7 +7,6 @@
 //  has served, read from `MCPActivityLog` (a shared file in the app container).
 //
 
-import BuddyAppKit
 import SwiftUI
 
 struct MCPActivityView: View {

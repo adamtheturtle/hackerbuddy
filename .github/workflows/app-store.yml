@@ -66,10 +66,10 @@ jobs:
       - name: Reject direct-download updater code
         run: |
           set -euo pipefail
-          app=DerivedData-AppStore/Build/Products/Release/HackerBuddy-AppStore.app
+          app=DerivedData-AppStore/Build/Products/Release/HackerBuddy.app
           test -d "$app"
           test ! -e "$app/Contents/Frameworks/Sparkle.framework"
-          if nm -gj "$app/Contents/MacOS/HackerBuddy-AppStore" \
+          if nm -gj "$app/Contents/MacOS/HackerBuddy" \
             | grep -Eq 'SPU|HackerBuddyUpdates|UpdateCheckModel'; then
             echo "::error::App Store product contains Sparkle/updater symbols"
             exit 1
@@ -126,7 +126,7 @@ jobs:
           printf '%s' "$PROFILE" | base64 --decode > "$profile"
           unset PROFILE
           bash scripts/package-app-store.sh \
-            "$RUNNER_TEMP/HackerBuddy.xcarchive/Products/Applications/HackerBuddy-AppStore.app" \
+            "$RUNNER_TEMP/HackerBuddy.xcarchive/Products/Applications/HackerBuddy.app" \
             "$profile" "$RUNNER_TEMP/HackerBuddy.pkg"
 
       - name: Upload to App Store Connect

@@ -3,7 +3,6 @@
 //  hackerbuddy-macos
 //
 
-import AppKit
 import HackerRankKit
 import SwiftUI
 import UniformTypeIdentifiers
