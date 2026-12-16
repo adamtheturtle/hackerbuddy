@@ -195,7 +195,8 @@ jobs:
     if: github.event_name == 'pull_request'
     needs: [swift-lint, swift-package-tests]
     runs-on: xcode-27
-    timeout-minutes: 20
+    # Renaming the source directory triggers unused-import analysis for every file.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
