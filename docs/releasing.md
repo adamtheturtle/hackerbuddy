@@ -61,9 +61,16 @@ The check verifies the new process and its bundle path before it stops the app.
 It requires a logged-in macOS GUI session and fails if the app exits early or fails to finish launching within 30 seconds.
 
 After notarization, `scripts/generate-appcast.sh` selects the resolved Sparkle version and verifies its tool archive against a pinned official SHA-256 before extracting it or writing the signing key.
-It validates the tag, archive name, and download destination, signs the DMG enclosure, and publishes `appcast.xml` beside the DMG.
+It validates the tag, archive name, and download destination, signs the DMG enclosure, and publishes `hackerbuddy-appcast.xml` beside the DMG.
 Preflight and CI check that the resolved tool version is supported and that signing accepts only validated input and trusted archives.
 The direct-download workflow enables Sparkle’s installer service and grants access to its two bundle-specific Mach services during signing.
-Tagged Release builds read the stable `releases/latest/download/appcast.xml` URL; ordinary Debug builds remain updater-free.
+Tagged Release builds read the stable `releases/latest/download/hackerbuddy-appcast.xml` URL; ordinary Debug builds remain updater-free.
 Before publication, the release workflow verifies the enclosure URL, byte count and Ed25519 signature against the DMG and the public key embedded in the app.
 Set `HACKERBUDDY_APP_PATH` when signing a local build outside the release build directory.
+
+## RankBuddy migration
+
+The release workflow also publishes the original signed RankBuddy 1.1.3 feed as `appcast.xml`.
+GitHub redirects the old repository URL to this repository.
+Keeping that feed frozen prevents Sparkle from offering an app with a different bundle ID.
+Users must install HackerBuddy manually and set up their accounts again.
