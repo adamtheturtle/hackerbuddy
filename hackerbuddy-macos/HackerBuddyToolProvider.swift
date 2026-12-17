@@ -11,7 +11,7 @@ import MCP
 import MCPKit
 
 /// Adapts Keychain accounts and activity reporting to the shared HackerRank MCP tools.
-nonisolated struct HackerBuddyToolProvider: MCPToolProvider {
+nonisolated struct HackerBuddyToolProvider: Sendable {
     static let accountsURI = "hackerbuddy://accounts"
     private let makeStore: @Sendable @MainActor () -> AccountStore
     private let provider: HackerRankToolProvider
@@ -46,8 +46,12 @@ nonisolated struct HackerBuddyToolProvider: MCPToolProvider {
         )
     }
 
-    func tools() async -> [Tool] {
-        await provider.tools()
+    func registerTools(on server: Server) async {
+        for tool in provider.tools {
+            await server.addTool(tool) { arguments, _ in
+                await callTool(tool.name, arguments: arguments)
+            }
+        }
     }
 
     func callTool(_ name: String, arguments: [String: Value]?) async -> CallTool.Result {
@@ -57,7 +61,7 @@ nonisolated struct HackerBuddyToolProvider: MCPToolProvider {
         let resolved = name == "list_accounts" || invalidAccount ? nil : await provider.resolveAccount(account)?.name
         let result = await provider.callTool(name, arguments: arguments)
         MCPActivityLog.record(tool: name, detail: Self.callDetail(tool: name, arguments: arguments),
-                              outcome: result.isError == true ? .failed : .succeeded,
+                              outcome: result.isError ? .failed : .succeeded,
                               durationMilliseconds: max(0, Int(Date().timeIntervalSince(startedAt) * 1000)),
                               account: resolved)
         return result
@@ -183,8 +187,8 @@ extension HackerBuddyToolProvider {
             name: "triage_candidates",
             description: "Review candidate scores and statuses from the exposed list data.",
             arguments: [
-                Prompt.Argument(name: "account", description: "Account label or UUID.", required: true),
-                Prompt.Argument(name: "test_id", description: "The test to triage.", required: true)
+                Prompt.Argument(name: "account", description: "Account label or UUID.", isRequired: true),
+                Prompt.Argument(name: "test_id", description: "The test to triage.", isRequired: true)
             ]
         )]
     }
@@ -197,7 +201,7 @@ extension HackerBuddyToolProvider {
                 name: "test_id"
             )
             let accountIdentifier = try requiredPromptArgument(arguments, "account")
-            guard let account = await resolveAccount(accountIdentifier) else {
+            guard let account = resolveAccount(accountIdentifier) else {
                 throw MCPError.invalidParams("Unknown account `\(accountIdentifier)`.")
             }
 
@@ -218,8 +222,8 @@ extension HackerBuddyToolProvider {
             that a score passed a threshold.
             """
             return GetPrompt.Result(
-                description: "Candidate triage for a test.",
-                messages: [userPromptMessage(message)]
+                messages: [.user(.text(message))],
+                description: "Candidate triage for a test."
             )
 
         default:

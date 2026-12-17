@@ -12,21 +12,21 @@ import SwiftUI
 /// transport, so an MCP client (Claude Desktop, etc.) can spawn this same binary as a server
 /// with keychain-loaded credentials — no separate executable target needed. Otherwise it
 /// launches the normal SwiftUI GUI via `HackerBuddyApp.main()`. The stdio bootstrap (flag detection,
-/// enabled gate, async-to-sync bridge) is buddy-kit's shared `runOverStdioUntilExit` (#647).
+/// enabled gate, async-to-sync bridge) is MCPKit's shared `runOverStdioUntilExit` (#647).
 @main
 enum HackerBuddyEntryPoint {
     static func main() {
-        if MCPServer.wantsStdioMCP() {
+        if StdioBootstrap.wantsStdioMCP() {
             // Read the MainActor-isolated settings here (main runs on the MainActor) and capture
-            // them, since buddy-kit's gate closure is `@Sendable`/nonisolated.
+            // them, since MCPKit's gate closure is `@Sendable`/nonisolated.
             let enabled = MCPServerSettings.isEnabled()
             let provider = HackerBuddyToolProvider(allowWrites: MCPServerSettings.allowsWrites())
-            MCPServer.runOverStdioUntilExit(
+            StdioBootstrap.runOverStdioUntilExit(
                 name: "HackerBuddy",
                 isEnabled: { enabled },
                 disabledMessage:
                 "HackerBuddy MCP server is disabled. Enable it in HackerBuddy ▸ Settings ▸ MCP, then retry.",
-                provider: provider
+                register: { server in await provider.registerTools(on: server) }
             )
         } else {
             HackerBuddyApp.main()

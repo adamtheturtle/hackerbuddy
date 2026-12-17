@@ -109,7 +109,11 @@ struct HackerBuddyToolProviderTests {
         #expect(resources.contains { $0.uri == HackerBuddyToolProvider.accountsURI })
 
         let read = try await provider().readResource(HackerBuddyToolProvider.accountsURI)
-        let joined = read.contents.compactMap(\.text).joined()
+        guard case let .text(joined) = try #require(read.contents.first).body else {
+            Issue.record("Expected a text resource")
+            return
+        }
+
         #expect(joined.contains("Demo"))
         #expect(!joined.lowercased().contains("token"))
     }

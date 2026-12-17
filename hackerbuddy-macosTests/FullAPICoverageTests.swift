@@ -18,7 +18,9 @@ struct FullAPICoverageTests {
         let store = AccountStore.hackerBuddy(isTesting: true, seed: [account])
         let provider = HackerBuddyToolProvider(allowWrites: true, makeStore: { store })
         let catalogue = try HackerRankClient.apiCatalogue()
-        let tools = await provider.tools()
+        let server = Server(name: "Test", version: "1")
+        await provider.registerTools(on: server)
+        let tools = await server.registeredTools
         #expect(Set(tools.map(\.name)).count == tools.count)
         #expect(Set(tools.filter { $0.name.hasPrefix("api_") }.map(\.name)) == Set(catalogue.operations.map(\.id)))
         for operation in catalogue.operations {
@@ -51,7 +53,9 @@ struct FullAPICoverageTests {
     func `write opt-in gates canonical operations even when called directly`() async {
         let store = AccountStore.hackerBuddy(isTesting: true, seed: [Account(label: "Demo", token: Account.demoToken)])
         let provider = HackerBuddyToolProvider(makeStore: { store })
-        let tools = await provider.tools()
+        let server = Server(name: "Test", version: "1")
+        await provider.registerTools(on: server)
+        let tools = await server.registeredTools
         #expect(!tools.contains { $0.name == "api_create_user" })
         #expect(tools.allSatisfy { $0.annotations.readOnlyHint == true })
         let result = await provider.callTool("api_create_user", arguments: ["body": .object([:])])

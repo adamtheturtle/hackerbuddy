@@ -51,13 +51,13 @@
       "kind": "remote",
       "repository": "https://github.com/modelcontextprotocol/swift-sdk.git",
       "version": {
-        "up-to-next-major-version": "0.12.1",
+        "up-to-next-major-version": "1.0.0",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPKit/",
       "version": {
-        "up-to-next-major-version": "0.6.1",
+        "revision": "61fb72921c29403f232c5272b0f37f8cda8efcbe",
       },
     }, {
       "kind": "remote",
@@ -87,7 +87,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/HackerRankMCP",
       "version": {
-        "version": "0.5.2",
+        "revision": "059e2389fb1398114d3ed9aeae11e7d5474d155e",
       },
     },
   ],
