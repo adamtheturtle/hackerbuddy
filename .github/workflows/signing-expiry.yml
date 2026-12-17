@@ -1,0 +1,63 @@
+name: Signing expiry
+on:
+  schedule:
+    - cron: '17 8 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check distribution signing dates
+        env:
+          DIRECT_CERT: ${{ secrets.DEVELOPER_ID_APP_CERT_P12_BASE64 }}
+          DIRECT_PASS: ${{ secrets.DEVELOPER_ID_APP_CERT_PASSWORD }}
+          STORE_CERT: ${{ secrets.APPLE_DISTRIBUTION_CERT_P12_BASE64 }}
+          STORE_PASS: ${{ secrets.APPLE_DISTRIBUTION_CERT_PASSWORD }}
+          DIRECT_PROFILE: ${{ secrets.HACKERBUDDY_DEVELOPER_ID_PROVISIONING_PROFILE_BASE64 }}
+          STORE_PROFILE: ${{ secrets.HACKERBUDDY_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import datetime
+          import os
+          import plistlib
+          import re
+          import subprocess
+
+          now = datetime.datetime.now(datetime.timezone.utc)
+          failures = []
+
+          def check(label, expiry):
+              remaining = (expiry - now).days
+              print(f"{label} expires {expiry.date()} ({remaining} days)")
+              if remaining <= 60:
+                  print(f"::warning::Renew {label} by {expiry.date()}")
+              if remaining <= 30:
+                  failures.append(label)
+
+          for name in ["DIRECT", "STORE"]:
+              data = base64.b64decode(os.environ[name + "_CERT"])
+              pem = subprocess.check_output(
+                  ["openssl", "pkcs12", "-legacy", "-clcerts", "-nokeys",
+                   "-passin", "env:" + name + "_PASS"], input=data)
+              certs = re.findall(b"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", pem, re.S)
+              if not certs:
+                  raise SystemExit(f"No signing certificate found for {name}")
+              for cert in certs:
+                  date = subprocess.check_output(
+                      ["openssl", "x509", "-noout", "-enddate", "-dateopt", "iso_8601"],
+                      input=cert).decode().strip().split("=", 1)[1]
+                  check(name + " certificate", datetime.datetime.fromisoformat(date))
+          for name in ["DIRECT", "STORE"]:
+              raw = base64.b64decode(os.environ[name + "_PROFILE"])
+              xml = subprocess.check_output(
+                  ["openssl", "cms", "-verify", "-noverify", "-inform", "DER"], input=raw)
+              expiry = plistlib.loads(xml)["ExpirationDate"]
+              check(name + " profile", expiry.replace(tzinfo=datetime.timezone.utc))
+          if failures:
+              raise SystemExit("Renew within 30 days or already expired: " + ", ".join(failures))
+          PY
