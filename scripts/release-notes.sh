@@ -23,12 +23,12 @@ else
 fi
 echo
 
-if ! git log --no-merges --reverse --pretty=format:'- %s' "$range" | grep -q .; then
+changes="$(git log --no-merges --reverse --pretty=format:'- %s' "$range")"
+if [[ -z "$changes" ]]; then
   echo "_No changes._"
   exit 0
 fi
-git log --no-merges --reverse --pretty=format:'- %s' "$range"
-echo
+printf '%s\n' "$changes"
 
 remote="$(git config --get remote.origin.url 2>/dev/null || true)"
 slug="${remote#git@github.com:}"
