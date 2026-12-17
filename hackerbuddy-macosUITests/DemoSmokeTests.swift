@@ -35,7 +35,7 @@ final class DemoSmokeTests: XCTestCase {
 
         for section in sections {
             navigate(to: section, in: app)
-            let attachment = XCTAttachment(screenshot: app.screenshot())
+            let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
             attachment.name = "HackerBuddy-\(appearance)-\(section)"
             attachment.lifetime = .keepAlways
             add(attachment)
@@ -46,7 +46,7 @@ final class DemoSmokeTests: XCTestCase {
     private func launchDemo(appearance: String = "Light") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["HACKERBUDDY_DEMO"] = "1"
-        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES", "-AppleInterfaceStyle", appearance]
+        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES", "-rb.appearance", appearance.lowercased()]
         app.launch()
         return app
     }
