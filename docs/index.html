@@ -4,18 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HackerBuddy — a native macOS client for HackerRank for Work</title>
-  <meta name="description" content="HackerBuddy is a native macOS app for browsing your HackerRank for Work tests, candidates, questions, and interviews, with a built-in MCP server. In development.">
+  <meta name="description" content="HackerBuddy is a native macOS app for browsing your HackerRank for Work tests, candidates, questions, and interviews, with a built-in MCP server.">
   <meta name="color-scheme" content="light dark">
 
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="style.css">
 
-  <!-- Open Graph / sharing. The share image is added with the first release,
-       once deterministic mock-data screenshots exist. -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="HackerBuddy — a native macOS client for HackerRank for Work">
-  <meta property="og:description" content="Browse your HackerRank for Work tests, candidates, questions, and interviews natively on macOS. In development.">
+  <meta property="og:description" content="Browse your HackerRank for Work tests, candidates, questions, and interviews natively on macOS.">
 </head>
 <body>
   <header class="hero">
@@ -24,13 +22,13 @@
       <h1>HackerBuddy</h1>
       <p class="tagline">A native macOS client for the HackerRank&nbsp;for&nbsp;Work API — browse your tests, candidates, questions, and interviews without a browser tab.</p>
       <div class="cta">
-        <span class="button is-disabled" aria-disabled="true">
-          Download
-          <span class="button-sub">Available at first release</span>
-        </span>
+        <a class="button" href="https://github.com/adamtheturtle/hackerbuddy/releases/latest">
+          Download for Mac
+          <span class="button-sub">macOS 15 or later</span>
+        </a>
         <a class="button button--ghost" href="requirements.html">System requirements</a>
       </div>
-      <p class="note">HackerBuddy is in active development. This page will gain screenshots and download links when the first build ships.</p>
+      <p class="note">Moving from RankBuddy? Install HackerBuddy separately and add your accounts again before removing RankBuddy.</p>
     </div>
   </header>
 
@@ -42,12 +40,12 @@
           <p>A real macOS app with split-view navigation and a single main window — not a wrapped web page. Built to stay responsive over large lists of candidates and tests.</p>
         </article>
         <article class="feature reveal" data-delay="1">
-          <h2>Read-only, by design first</h2>
-          <p>The initial release focuses on safely <em>reading</em> your HackerRank data: tests, candidates, questions, and interviews. Write flows come later.</p>
+          <h2>Control write access</h2>
+          <p>The local MCP server starts with read access. Enable write tools in Settings when you want your client to make changes.</p>
         </article>
         <article class="feature reveal" data-delay="2">
           <h2>Your credentials stay local</h2>
-          <p>Your HackerRank personal access token is stored in the macOS Keychain and used only to talk to the HackerRank API. No third-party servers, no telemetry.</p>
+          <p>Your HackerRank personal access token is stored in the macOS Keychain and used only to talk to the HackerRank API. HackerBuddy sends no usage analytics.</p>
         </article>
         <article class="feature reveal">
           <h2>Sandboxed</h2>

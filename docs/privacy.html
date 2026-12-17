@@ -13,7 +13,7 @@
   <main class="wrap doc-page">
     <p><a href="index.html">← HackerBuddy</a></p>
     <h1>Privacy policy</h1>
-    <p class="note">This describes the privacy design of HackerBuddy. It will be finalised before the first public release.</p>
+    <p class="note">Updated 17 December 2026</p>
 
     <h2>What HackerBuddy stores</h2>
     <p>HackerBuddy stores the HackerRank personal access token you enter in the macOS Keychain and app preferences locally on your Mac. The token is sent only to HackerRank when it is needed for an API request. Except for favourites synchronized through iCloud as described below, HackerBuddy does not transmit your local preferences.</p>
@@ -25,7 +25,8 @@
     <h2>Who HackerBuddy talks to</h2>
     <p>HackerBuddy contacts the HackerRank for Work API to fetch the data you ask it to display. There are no analytics services, advertising SDKs, or third-party telemetry endpoints.</p>
     <p>A direct-download build may also use Sparkle to check for software updates. When that build includes an <code>SUFeedURL</code>, a manual update check—or automatic checks after you allow them—contacts the HTTPS host named in that URL to download its appcast. The host can receive the usual network metadata, including your IP address and HTTP request headers identifying HackerBuddy and its version. HackerBuddy does not enable Sparkle's optional system-profile reporting.</p>
-    <p>The current prerelease build has no update-feed URL configured and therefore does not contact an appcast host. The host will be identified here when the release feed is configured.</p>
+    <p>The direct download checks GitHub for updates. The Mac App Store build has no Sparkle updater.</p>
+    <p>If you configure an MCP client, it can read account data through the local server. Your client may send results to its own provider. Check your client’s privacy settings before connecting it. Write access requires a separate setting in HackerBuddy.</p>
 
     <h2>What HackerBuddy does not do</h2>
     <ul>
@@ -54,7 +55,7 @@
     <p>Deleting these locations is permanent. Check each path and Keychain item carefully before removal; do not delete the surrounding Library, Containers, Preferences, or Keychain contents.</p>
 
     <h2>Contact</h2>
-    <p>Questions about privacy can be raised on the project's issue tracker.</p>
+    <p><a href="https://github.com/adamtheturtle/hackerbuddy/issues">Report privacy questions</a> without including tokens or personal data in public issues.</p>
 
     <footer>
       <div>

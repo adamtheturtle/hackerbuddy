@@ -13,20 +13,13 @@
   <main class="wrap doc-page">
     <p><a href="index.html">← HackerBuddy</a></p>
     <h1>MCP setup</h1>
-    <p class="note">The MCP server is in development. This page documents the intended setup and will be finalised when the feature ships.</p>
 
     <h2>What it is</h2>
     <p>HackerBuddy bundles a local <a href="https://modelcontextprotocol.io/">Model Context Protocol</a> (MCP) server. It lets MCP-aware AI assistants read your HackerRank data through HackerBuddy, reusing the account and token you have already configured in the app — so your token never has to be pasted into a separate tool.</p>
 
     <h2>Connecting a client</h2>
-    <p>An MCP client is pointed at the HackerBuddy MCP server command. The exact command and configuration snippet will be listed here on release. A typical MCP client configuration looks like this:</p>
-    <pre class="code"><code>{
-  "mcpServers": {
-    "hackerbuddy": {
-      "command": "/path/to/hackerbuddy-mcp"
-    }
-  }
-}</code></pre>
+    <p>Open HackerBuddy Settings and copy the MCP configuration into your client. Restart the client and check that it can list your accounts. Remove any older RankBuddy entry.</p>
+    <p>Tools start with read access. Enable <strong>Allow the MCP server to make changes</strong> only for clients you trust.</p>
 
     <h2>Security</h2>
     <p>The MCP server runs locally on your Mac and uses the token stored in the macOS Keychain. It does not expose a network port to the internet.</p>
