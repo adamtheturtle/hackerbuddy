@@ -77,6 +77,7 @@ archives_dir="$work/archives"
 mkdir -p "$archives_dir"
 cp "$archive" "$archives_dir/$archive_name"
 "$work/bin/generate_appcast" \
+    -o "$archives_dir/appcast.xml" \
     --ed-key-file "$key_file" \
     --download-url-prefix "$download_prefix" \
     "$archives_dir"

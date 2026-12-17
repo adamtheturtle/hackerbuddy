@@ -69,6 +69,31 @@ pathlib.Path(sys.argv[sys.argv.index("-o") + 1]).write_bytes(b"untrusted downloa
         self.assertFalse(self.tar_log.exists())
         self.assertEqual(list(self.work.iterdir()), [])
 
+    def test_signing_uses_an_explicit_feed_path(self):
+        for tool, body in {
+            "shasum": "echo 34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e",
+            "tar": """mkdir -p "$4/bin"
+cat > "$4/bin/generate_appcast" <<'SCRIPT'
+#!/bin/sh
+while [ "$#" -gt 1 ]; do
+    if [ "$1" = "-o" ]; then
+        echo signed > "$2"
+        exit 0
+    fi
+    shift
+done
+exit 1
+SCRIPT
+chmod +x "$4/bin/generate_appcast" """,
+            "swift": 'grep -q signed "$5"',
+        }.items():
+            path = self.tools / tool
+            path.write_text("#!/bin/sh\n" + body + "\n")
+            path.chmod(0o755)
+        result = self.run_generator(SPARKLE_VERSION="2.11.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "appcast.xml").read_text(), "signed\n")
+
     def test_failed_generation_preserves_existing_feed(self):
         feed = self.root / "appcast.xml"
         feed.write_text("existing signed feed")
