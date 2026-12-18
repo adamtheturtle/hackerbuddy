@@ -24,7 +24,7 @@ Demo launch variables now use the `HACKERBUDDY_` prefix.
   HackerBuddy checks on launch, after account changes and when you select **Sync Now**.
   Account removals propagate while sync is enabled.
   Turning sync off keeps existing copies.
-  Demo accounts stay local.
+  HackerBuddy excludes demo accounts from sync.
 
 ## Features
 
