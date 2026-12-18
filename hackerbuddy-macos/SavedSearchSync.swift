@@ -3,6 +3,7 @@
 //  hackerbuddy-macos
 //
 
+import BuddyAppKit
 import Foundation
 import os
 
@@ -22,8 +23,7 @@ final class SavedSearchSyncCoordinator {
 
     private let store: KeyValueSyncStore
     private let defaults: UserDefaults
-    private let localToCloudAccountID: (String) -> String?
-    private let cloudToLocalAccountID: (String) -> String?
+    private let identities: () -> SyncAccounts
     private var observer: Task<Void, Never>?
     private var isAdopting = false
     private var isActive = false
@@ -31,13 +31,11 @@ final class SavedSearchSyncCoordinator {
     init(
         store: KeyValueSyncStore,
         defaults: UserDefaults = .standard,
-        localToCloudAccountID: @escaping (String) -> String? = { Optional($0) },
-        cloudToLocalAccountID: @escaping (String) -> String? = { Optional($0) }
+        identities: @escaping () -> SyncAccounts
     ) {
         self.store = store
         self.defaults = defaults
-        self.localToCloudAccountID = localToCloudAccountID
-        self.cloudToLocalAccountID = cloudToLocalAccountID
+        self.identities = identities
     }
 
     deinit { observer?.cancel() }
@@ -80,9 +78,16 @@ final class SavedSearchSyncCoordinator {
             return
         }
 
+        let accounts = identities()
+        let localOnly = SavedSearchStore.snapshot(defaults: defaults).filter { key, _ in
+            guard let suffix = key.split(separator: ".").last else { return false }
+
+            return accounts.localOnlyAccountIDs.contains(String(suffix))
+        }
+        let incoming = Self.translated(payload.searches, accountID: accounts.localID)
         isAdopting = true
         SavedSearchStore.adopt(
-            Self.translated(payload.searches, accountID: cloudToLocalAccountID),
+            incoming.merging(localOnly) { _, local in local },
             modifiedAt: payload.modifiedAt,
             defaults: defaults
         )
@@ -92,10 +97,11 @@ final class SavedSearchSyncCoordinator {
     func pushLocal() {
         guard !isAdopting, store.isAvailable else { return }
 
+        let accounts = identities()
         let payload = SavedSearchSyncPayload(
             searches: Self.translated(
                 SavedSearchStore.snapshot(defaults: defaults),
-                accountID: localToCloudAccountID
+                accountID: { accounts.syncIDsByAccountID[$0] }
             ),
             modifiedAt: SavedSearchStore.modifiedAt(defaults: defaults)
         )
@@ -109,12 +115,19 @@ final class SavedSearchSyncCoordinator {
         _ snapshot: [String: [SavedSearch]],
         accountID transform: (String) -> String?
     ) -> [String: [SavedSearch]] {
-        Dictionary(uniqueKeysWithValues: snapshot.compactMap { key, searches in
-            var parts = key.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
-            guard let sourceID = parts.last, let targetID = transform(sourceID) else { return nil }
+        var result: [String: [SavedSearch]] = [:]
+        for (key, searches) in snapshot {
+            guard let dot = key.lastIndex(of: ".") else { continue }
 
-            parts[parts.count - 1] = targetID
-            return (parts.joined(separator: "."), searches)
-        })
+            let source = String(key[key.index(after: dot)...])
+            guard let target = transform(source) else { continue }
+
+            // A stable cloud key supersedes its legacy local alias, even for an empty list.
+            let destination = String(key[...dot]) + target
+            if source != target || result[destination] == nil {
+                result[destination] = searches
+            }
+        }
+        return result
     }
 }

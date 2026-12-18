@@ -7,6 +7,15 @@ import BuddyAppKit
 import Foundation
 import os
 
+typealias SyncAccounts = AccountSyncIdentityIndex<String>
+
+extension AccountSyncIdentityIndex where ID == String {
+    /// Old snapshots used a device UUID. Only an active owner may claim that alias.
+    func localID(for cloudID: String) -> String? {
+        accountIDsBySyncID[cloudID] ?? (syncIDsByAccountID[cloudID] == nil ? nil : cloudID)
+    }
+}
+
 nonisolated struct FavoritesSyncPayload: Codable {
     let favorites: [FavoriteRef]
     let modifiedAt: Date
@@ -94,8 +103,7 @@ final class CloudSyncKeyValueStore: KeyValueSyncStore {
 /// Favourites are non-secret user state (no tokens or API payloads), synced as the whole
 /// `[FavoriteRef]` JSON blob under one key. The merge rule is **whole-set last-writer-wins**:
 /// every local change is pushed immediately, and an incoming external change is adopted
-/// wholesale — which propagates additions *and* deletions deterministically (buddy-kit's
-/// `CloudSyncMerge` is union-only and wouldn't propagate deletions). An `isAdopting` guard
+/// wholesale — which propagates additions *and* deletions deterministically. A write guard
 /// stops an adopted change from echoing straight back. When the store is unavailable (no iCloud
 /// entitlement/account) the coordinator does nothing, so the app works unchanged locally.
 @MainActor
@@ -111,9 +119,7 @@ final class FavoritesSyncCoordinator {
 
     private let favorites: FavoritesStore
     private let store: KeyValueSyncStore
-    private let validAccountIDs: () -> Set<String>
-    private let localToCloudAccountID: (String) -> String?
-    private let cloudToLocalAccountID: (String) -> String?
+    private let identities: () -> SyncAccounts
     private enum Activation {
         case notStarted
         case awaitingAvailability
@@ -131,15 +137,11 @@ final class FavoritesSyncCoordinator {
     init(
         favorites: FavoritesStore,
         store: KeyValueSyncStore,
-        validAccountIDs: @escaping () -> Set<String>,
-        localToCloudAccountID: @escaping (String) -> String? = { Optional($0) },
-        cloudToLocalAccountID: @escaping (String) -> String? = { Optional($0) }
+        identities: @escaping () -> SyncAccounts
     ) {
         self.favorites = favorites
         self.store = store
-        self.validAccountIDs = validAccountIDs
-        self.localToCloudAccountID = localToCloudAccountID
-        self.cloudToLocalAccountID = cloudToLocalAccountID
+        self.identities = identities
     }
 
     /// Whether sync is active (the backing store is usable).
@@ -180,6 +182,7 @@ final class FavoritesSyncCoordinator {
     /// Adopts the remote favourites wholesale (last-writer-wins), guarded so it doesn't echo
     /// back out as a local change.
     func adoptRemote(isExternalChange: Bool = false) {
+        let accounts = identities()
         let remote: [FavoriteRef]
         let remoteModifiedAt: Date
         var needsRemoteRepair = false
@@ -192,21 +195,9 @@ final class FavoritesSyncCoordinator {
                 return
             }
 
-            let validIDs = validAccountIDs()
-            remote = decoded.compactMap { favorite in
-                guard let localID = cloudToLocalAccountID(favorite.accountID), validIDs.contains(localID) else {
-                    return nil
-                }
-
-                return FavoriteRef(
-                    accountID: localID,
-                    collection: favorite.collection,
-                    itemID: favorite.itemID,
-                    title: favorite.title
-                )
-            }
+            remote = translated(decoded, accountID: accounts.localID)
             remoteModifiedAt = payload?.modifiedAt ?? .distantPast
-            needsRemoteRepair = remote != decoded
+            needsRemoteRepair = translated(remote) { accounts.syncIDsByAccountID[$0] } != decoded
         } else {
             remote = []
             remoteModifiedAt = isExternalChange ? Date() : .distantPast
@@ -224,10 +215,11 @@ final class FavoritesSyncCoordinator {
         let previousWrites = localWrites
         localWrites = .applyingRemote
         defer { localWrites = previousWrites }
-        favorites.adopt(remote, modifiedAt: remoteModifiedAt)
+        let localOnly = favorites.favorites.filter { accounts.localOnlyAccountIDs.contains($0.accountID) }
+        favorites.adopt(remote + localOnly, modifiedAt: remoteModifiedAt)
         if needsRemoteRepair,
            let data = try? JSONEncoder().encode(FavoritesSyncPayload(
-               favorites: cloudFavorites(from: remote),
+               favorites: translated(remote) { accounts.syncIDsByAccountID[$0] },
                modifiedAt: remoteModifiedAt
            )) {
             store.setData(data, forKey: Self.key)
@@ -238,24 +230,26 @@ final class FavoritesSyncCoordinator {
     /// Pushes the current local favourites to the store, unless this change came from adopting
     /// a remote one or the store is unavailable.
     func pushLocal() {
-        let cloudFavorites = cloudFavorites(from: favorites.favorites)
-        guard localWrites == .allowed, store.isAvailable,
-              let data = try? JSONEncoder().encode(FavoritesSyncPayload(
-                  favorites: cloudFavorites,
-                  modifiedAt: favorites.modifiedAt
-              ))
+        guard localWrites == .allowed, store.isAvailable else { return }
+
+        let accounts = identities()
+        let cloudFavorites = translated(favorites.favorites) { accounts.syncIDsByAccountID[$0] }
+        guard let data = try? JSONEncoder().encode(FavoritesSyncPayload(
+            favorites: cloudFavorites,
+            modifiedAt: favorites.modifiedAt
+        ))
         else { return }
 
         store.setData(data, forKey: Self.key)
         store.synchronize()
     }
 
-    private func cloudFavorites(from localFavorites: [FavoriteRef]) -> [FavoriteRef] {
-        localFavorites.compactMap { favorite -> FavoriteRef? in
-            guard let cloudID = localToCloudAccountID(favorite.accountID) else { return nil }
+    private func translated(_ entries: [FavoriteRef], accountID: (String) -> String?) -> [FavoriteRef] {
+        entries.compactMap { favorite -> FavoriteRef? in
+            guard let target = accountID(favorite.accountID) else { return nil }
 
             return FavoriteRef(
-                accountID: cloudID,
+                accountID: target,
                 collection: favorite.collection,
                 itemID: favorite.itemID,
                 title: favorite.title
