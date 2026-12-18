@@ -3,7 +3,7 @@
 //  hackerbuddy-macos
 //
 
-import BuddyAppKit
+import ActivityHistory
 import Foundation
 
 /// One recorded MCP tool call (#52).
