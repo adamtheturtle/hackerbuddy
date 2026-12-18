@@ -18,15 +18,18 @@ struct MCPActivityLogTests {
         return directory.appendingPathComponent("activity.jsonl")
     }
 
-    @Test func `parsing skips malformed lines`() {
+    @Test func `parsing skips malformed lines`() throws {
         let jsonl = """
         {"timestamp":"2026-06-27T10:00:00Z","tool":"list_tests","detail":"account: Work"}
         not json
         {"timestamp":"2026-06-27T10:01:00Z","tool":"search_tests","detail":"query: backend"}
         """
-        let entries = MCPActivityLog.parse(jsonl)
+        let url = tempURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        try Data(jsonl.utf8).write(to: url)
+        let entries = MCPActivityLog.entries(from: url)
         #expect(entries.count == 2)
-        #expect(entries.first?.tool == "list_tests")
+        #expect(entries.last?.tool == "list_tests")
         #expect(entries[0].id != entries[1].id)
     }
 
@@ -76,7 +79,10 @@ struct MCPActivityLogTests {
     @Test func `legacy persisted search queries are redacted and rewritten`() throws {
         let url = tempURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        MCPActivityLog.record(tool: "search_candidates", detail: "query: ada@example.com", to: url)
+        let legacy = """
+        {"timestamp":"2026-06-27T10:01:00Z","tool":"search_candidates","detail":"query: ada@example.com"}
+        """
+        try Data(legacy.utf8).write(to: url)
 
         let entries = MCPActivityLog.entries(from: url)
 

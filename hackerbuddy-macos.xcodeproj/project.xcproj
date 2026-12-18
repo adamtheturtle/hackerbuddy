@@ -15,7 +15,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.19.2",
+        "version": "0.20.0",
       },
     }, {
       "kind": "remote",
@@ -51,13 +51,13 @@
       "kind": "remote",
       "repository": "https://github.com/modelcontextprotocol/swift-sdk.git",
       "version": {
-        "up-to-next-major-version": "0.12.1",
+        "up-to-next-major-version": "1.0.0",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPKit/",
       "version": {
-        "up-to-next-major-version": "0.6.1",
+        "version": "0.7.0",
       },
     }, {
       "kind": "remote",
@@ -87,7 +87,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/HackerRankMCP",
       "version": {
-        "version": "0.5.2",
+        "version": "0.6.0",
       },
     },
   ],
