@@ -13,6 +13,20 @@
   "packages": [
     {
       "kind": "remote",
+      "repository": "https://github.com/ekscrypto/SwiftEmailValidator.git",
+      "version": {
+        "version": "1.7.0",
+      },
+    },
+    {
+      "kind": "remote",
+      "repository": "https://github.com/scinfu/SwiftSoup",
+      "version": {
+        "version": "2.15.0",
+      },
+    },
+    {
+      "kind": "remote",
       "repository": "https://github.com/nicklockwood/LRUCache",
       "version": {
         "version": "1.3.0",
@@ -21,13 +35,13 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/ActivityHistory",
       "version": {
-        "version": "0.1.0",
+        "version": "0.2.0",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.23.0",
+        "version": "0.24.0",
       },
     }, {
       "kind": "remote",
@@ -234,6 +248,14 @@
         }, {
           "package": "WhatsNewKit",
           "product-name": "WhatsNewKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "SwiftSoup",
+          "product-name": "SwiftSoup",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "SwiftEmailValidator",
+          "product-name": "SwiftEmailValidator",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "LRUCache",
@@ -504,6 +526,14 @@
         }, {
           "package": "WhatsNewKit",
           "product-name": "WhatsNewKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "SwiftSoup",
+          "product-name": "SwiftSoup",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "SwiftEmailValidator",
+          "product-name": "SwiftEmailValidator",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "LRUCache",

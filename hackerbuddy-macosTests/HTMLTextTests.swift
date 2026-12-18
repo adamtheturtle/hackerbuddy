@@ -91,6 +91,21 @@ struct HTMLTextTests {
         #expect(plainText(html).contains("Link text"))
     }
 
+    @Test func `resource filtering keeps formatting without loading attributes`() {
+        let html = #"<p x=">" background="remote"><b onclick="remote">Yes</b><svg><image href="remote"/></svg></p>"#
+        let safe = AttributedString.resourceSafeHTML(html)
+        #expect(safe.contains("<b>Yes</b>"))
+        #expect(!safe.contains("remote"))
+    }
+
+    @Test func `omitted item endings and adjacent ordered lists`() {
+        let html = "<ol><li>A<li>B</ol><ol start='4'><li>C</li></ol>"
+        #expect(HTMLFragmentSegment.segments(from: html) == [
+            .orderedList(items: orderedItems(["A", "B"]), start: 1, step: 1, markerStyle: .decimal),
+            .orderedList(items: orderedItems(["C"]), start: 4, step: 1, markerStyle: .decimal)
+        ])
+    }
+
     @Test func `ordered lists ignore comments and scripts`() {
         let comment = "before<!-- <ol><li>hidden</li></ol> -->after"
         let script = "<script>const example = '<ol><li>hidden</li></ol>';</script><p>shown</p>"

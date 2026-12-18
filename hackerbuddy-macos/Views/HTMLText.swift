@@ -4,11 +4,9 @@
 //
 
 import AppKit
+import LRUCache
+import SwiftSoup
 import SwiftUI
-
-// The renderer, balanced fragment parser, and their shared cache stay together so the parser's
-// source ranges and rendering cases cannot drift across files.
-// swiftlint:disable file_length
 
 /// Renders an HTML fragment as formatted, selectable text.
 ///
@@ -27,7 +25,7 @@ struct HTMLText: View {
         if renderedHTML == html, let attributed {
             return attributed
         }
-        return HTMLRenderCache.attributed(for: html)
+        return HTMLCache.rendered.value(forKey: html)
     }
 
     var body: some View {
@@ -49,7 +47,7 @@ struct HTMLText: View {
 
     @MainActor
     private func renderHTML() async {
-        if let cached = HTMLRenderCache.attributed(for: html) {
+        if let cached = HTMLCache.rendered.value(forKey: html) {
             renderedHTML = html
             attributed = cached
             return
@@ -65,7 +63,7 @@ struct HTMLText: View {
         }.value
         guard !Task.isCancelled else { return }
 
-        HTMLRenderCache.store(rendered, for: html)
+        HTMLCache.rendered.setValue(rendered, forKey: html)
         renderedHTML = html
         attributed = rendered
     }
@@ -82,7 +80,7 @@ struct HTMLFragmentText: View {
         if segmentedHTML == html, let segments {
             return segments
         }
-        return HTMLFragmentSegmentCache.segments(for: html)
+        return HTMLCache.fragments.value(forKey: html)
     }
 
     var body: some View {
@@ -131,7 +129,7 @@ struct HTMLFragmentText: View {
 
     @MainActor
     private func prepareSegments() async {
-        if let cached = HTMLFragmentSegmentCache.segments(for: html) {
+        if let cached = HTMLCache.fragments.value(forKey: html) {
             segmentedHTML = html
             segments = cached
             return
@@ -147,7 +145,7 @@ struct HTMLFragmentText: View {
         }.value
         guard !Task.isCancelled else { return }
 
-        HTMLFragmentSegmentCache.store(prepared, for: html)
+        HTMLCache.fragments.setValue(prepared, forKey: html)
         segmentedHTML = html
         segments = prepared
     }
@@ -163,248 +161,66 @@ nonisolated enum HTMLFragmentSegment: Equatable {
     case orderedList(items: [OrderedItem], start: Int, step: Int, markerStyle: OrderedListMarkerStyle)
 
     static func segments(from html: String) -> [Self] {
-        let searchableHTML = maskingIgnoredMarkup(in: html)
-        // NSRegularExpression works in terms of NSString ranges, so the bridge is required here.
-        // swiftlint:disable:next legacy_objc_type
-        let nsHTML = html as NSString
-        var segments: [Self] = []
-        var cursor = 0
+        guard html.localizedCaseInsensitiveContains("<ol") else { return [.prose(html)] }
 
-        for element in balancedElements(named: "ol", in: searchableHTML) {
-            if element.full.location > cursor {
-                let range = NSRange(location: cursor, length: element.full.location - cursor)
-                segments.append(.prose(nsHTML.substring(with: range)))
+        do {
+            let document = try SwiftSoup.parseBodyFragment(html)
+            document.outputSettings().prettyPrint(pretty: false)
+            guard let body = document.body() else { return [.prose(html)] }
+
+            // Replace outer lists only. Nested lists stay inside the parent item's HTML.
+            let lists = try body.select("ol").filter { element in
+                !element.parents().contains { $0.tagName() == "ol" }
             }
+            let separator = UUID().uuidString
+            var ordered: [Self] = []
+            for list in lists {
+                let items = try list.children().filter { $0.tagName() == "li" }.map { item in
+                    try OrderedItem(html: item.html(), explicitValue: Int(item.attr("value")))
+                }
+                guard !items.isEmpty else { continue }
 
-            let attributes = nsHTML.substring(with: element.attributes)
-            let listHTML = nsHTML.substring(with: element.content)
-            let items = orderedListItems(from: listHTML)
-            if items.isEmpty {
-                segments.append(.prose(nsHTML.substring(with: element.full)))
-            } else {
-                let reversed = hasAttribute("reversed", in: attributes)
-                let explicitStart = integerAttribute("start", in: attributes)
-                let start = explicitStart ?? (reversed ? items.count : 1)
-                let markerStyle = OrderedListMarkerStyle(htmlType: attribute("type", in: attributes))
-                segments.append(.orderedList(
-                    items: items,
-                    start: start,
-                    step: reversed ? -1 : 1,
-                    markerStyle: markerStyle
-                ))
+                let reversed = list.hasAttr("reversed")
+                let start = try Int(list.attr("start")) ?? (reversed ? items.count : 1)
+                let style = try OrderedListMarkerStyle(htmlType: list.attr("type"))
+                ordered.append(.orderedList(items: items, start: start, step: reversed ? -1 : 1, markerStyle: style))
+                try list.replaceWith(TextNode(Array(separator.utf8), nil))
             }
+            guard !ordered.isEmpty else { return [.prose(html)] }
 
-            cursor = element.full.location + element.full.length
+            let fragments = try body.html().components(separatedBy: separator)
+            guard fragments.count == ordered.count + 1 else { return [.prose(html)] }
+
+            var result: [Self] = []
+            for (index, fragment) in fragments.enumerated() {
+                if !fragment.isEmpty {
+                    result.append(.prose(fragment))
+                }
+                if index < ordered.count {
+                    result.append(ordered[index])
+                }
+            }
+            return result
+        } catch {
+            return [.prose(html)]
         }
-
-        if cursor < nsHTML.length {
-            segments.append(.prose(nsHTML.substring(from: cursor)))
-        }
-
-        return segments.isEmpty ? [.prose(html)] : segments
     }
 
     static func markerValues(for items: [OrderedItem], start: Int, step: Int) -> [Int] {
         var next = start
         return items.map { item in
             let marker = item.explicitValue ?? next
-            next = marker + step
+            let increment = marker.addingReportingOverflow(step)
+            next = increment.overflow ? marker : increment.partialValue
             return marker
         }
     }
-
-    private static func orderedListItems(from html: String) -> [OrderedItem] {
-        // swiftlint:disable:next legacy_objc_type
-        let nsHTML = html as NSString
-        let searchableHTML = maskingIgnoredMarkup(in: html)
-        return balancedElements(named: "li", in: searchableHTML).map { element in
-            OrderedItem(
-                html: nsHTML.substring(with: element.content),
-                explicitValue: integerAttribute("value", in: nsHTML.substring(with: element.attributes))
-            )
-        }
-    }
-
-    private struct ElementRanges {
-        let full: NSRange
-        let attributes: NSRange
-        let content: NSRange
-    }
-
-    /// Returns balanced top-level elements of `name`, retaining nested elements inside their
-    /// parent's content range. Ignored markup has already been replaced with equal-length spaces,
-    /// so every range maps directly back to the original HTML.
-    private static func balancedElements(named name: String, in html: String) -> [ElementRanges] {
-        // swiftlint:disable:next legacy_objc_type
-        let source = html as NSString
-        var result: [ElementRanges] = []
-        var depth = 0
-        var opening: NSRange?
-        for range in elementTagRanges(named: name, in: html) {
-            let token = source.substring(with: range)
-            if token.hasPrefix("</") {
-                guard depth > 0 else { continue }
-
-                depth -= 1
-                if depth == 0, let opening {
-                    let contentStart = opening.location + opening.length
-                    result.append(ElementRanges(
-                        full: NSRange(
-                            location: opening.location,
-                            length: range.location + range.length - opening.location
-                        ),
-                        attributes: attributeRange(tag: name, opening: opening),
-                        content: NSRange(location: contentStart, length: range.location - contentStart)
-                    ))
-                }
-            } else if !token.hasSuffix("/>") {
-                if depth == 0 {
-                    opening = range
-                }
-                depth += 1
-            }
-        }
-        return result
-    }
-
-    /// Scans complete tags while respecting quoted attributes, so markup-looking text inside an
-    /// attribute value is never treated as a structural element.
-    private static func elementTagRanges(named name: String, in html: String) -> [NSRange] {
-        var ranges: [NSRange] = []
-        var index = html.startIndex
-        while let opening = html[index...].firstIndex(of: "<") {
-            guard let closing = tagClosingBracket(in: html, after: opening) else { break }
-
-            let end = html.index(after: closing)
-            let body = html[html.index(after: opening) ..< closing]
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let candidate = body.hasPrefix("/") ? body.dropFirst() : body[...]
-            if candidate.prefix(while: \.isLetter).lowercased() == name.lowercased() {
-                ranges.append(NSRange(opening ..< end, in: html))
-            }
-            index = end
-        }
-        return ranges
-    }
-
-    private static func tagClosingBracket(in html: String, after opening: String.Index) -> String.Index? {
-        var currentQuote: Character?
-        var index = html.index(after: opening)
-        while index < html.endIndex {
-            let character = html[index]
-            if let activeQuote = currentQuote {
-                if character == activeQuote {
-                    currentQuote = nil
-                }
-            } else if character == "\"" || character == "'" {
-                currentQuote = character
-            } else if character == ">" {
-                return index
-            }
-            html.formIndex(after: &index)
-        }
-        return nil
-    }
-
-    private static func attributeRange(tag name: String, opening: NSRange) -> NSRange {
-        let start = opening.location + 1 + name.utf16.count
-        return NSRange(location: start, length: max(0, opening.location + opening.length - start - 1))
-    }
-
-    private static func hasAttribute(_ name: String, in attributes: String) -> Bool {
-        let escapedName = NSRegularExpression.escapedPattern(for: name)
-        let pattern = #"(?i)(?:^|\s)"# + escapedName + #"(?:\s|=|$)"#
-        guard let expression = try? NSRegularExpression(pattern: pattern) else { return false }
-
-        let range = NSRange(attributes.startIndex ..< attributes.endIndex, in: attributes)
-        return expression.firstMatch(in: attributes, range: range) != nil
-    }
-
-    private static func integerAttribute(_ name: String, in attributes: String) -> Int? {
-        attribute(name, in: attributes).flatMap(Int.init)
-    }
-
-    private static func attribute(_ name: String, in attributes: String) -> String? {
-        let escapedName = NSRegularExpression.escapedPattern(for: name)
-        let pattern = #"(?i)(?:^|\s)"# + escapedName
-            + #"\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))"#
-        guard let expression = try? NSRegularExpression(pattern: pattern) else { return nil }
-
-        let range = NSRange(attributes.startIndex ..< attributes.endIndex, in: attributes)
-        guard let match = expression.firstMatch(in: attributes, range: range) else { return nil }
-
-        // swiftlint:disable:next legacy_objc_type
-        let source = attributes as NSString
-        for index in 1 ..< match.numberOfRanges where match.range(at: index).location != NSNotFound {
-            return source.substring(with: match.range(at: index)).trimmingCharacters(in: .whitespaces)
-        }
-        return nil
-    }
-
-    /// Replaces ignored HTML regions with equal-length whitespace so regex match offsets still
-    /// map exactly onto the original source.
-    private static func maskingIgnoredMarkup(in html: String) -> String {
-        let patterns = [
-            #"(?s)<!--.*?-->"#,
-            #"(?is)<(?:script|style)\b[^>]*>.*?</(?:script|style)\s*>"#,
-            #"(?is)<(?:script|style)\b[^>]*>.*\z"#
-        ]
-        let masked = NSMutableString(string: html)
-        for pattern in patterns {
-            guard let expression = try? NSRegularExpression(pattern: pattern) else { continue }
-
-            let fullRange = NSRange(location: 0, length: masked.length)
-            for match in expression.matches(in: masked as String, range: fullRange).reversed() {
-                masked.replaceCharacters(
-                    in: match.range,
-                    with: String(repeating: " ", count: match.range.length)
-                )
-            }
-        }
-        return masked as String
-    }
 }
 
 @MainActor
-private enum HTMLFragmentSegmentCache {
-    private static let capacity = 80
-    private static var values: [String: [HTMLFragmentSegment]] = [:]
-    private static var keys: [String] = []
-
-    static func segments(for html: String) -> [HTMLFragmentSegment]? {
-        values[html]
-    }
-
-    static func store(_ segments: [HTMLFragmentSegment], for html: String) {
-        guard values[html] == nil else { return }
-
-        values[html] = segments
-        keys.append(html)
-        if keys.count > capacity {
-            values[keys.removeFirst()] = nil
-        }
-    }
-}
-
-@MainActor
-private enum HTMLRenderCache {
-    private static let capacity = 80
-    private static var values: [String: AttributedString] = [:]
-    private static var keys: [String] = []
-
-    static func attributed(for html: String) -> AttributedString? {
-        values[html]
-    }
-
-    static func store(_ attributed: AttributedString, for html: String) {
-        guard values[html] == nil else { return }
-
-        values[html] = attributed
-        keys.append(html)
-        if keys.count > capacity {
-            values[keys.removeFirst()] = nil
-        }
-    }
+private enum HTMLCache {
+    static let fragments = LRUCache<String, [HTMLFragmentSegment]>(countLimit: 80)
+    static let rendered = LRUCache<String, AttributedString>(countLimit: 80)
 }
 
 extension AttributedString {
@@ -415,7 +231,7 @@ extension AttributedString {
     ///
     nonisolated static func fromHTML(_ html: String) -> AttributedString {
         let safeHTML = resourceSafeHTML(html)
-        guard let data = safeHTML.data(using: .utf8),
+        guard !safeHTML.isEmpty, let data = safeHTML.data(using: .utf8),
               let parsed = try? NSAttributedString(
                   data: data,
                   options: [
@@ -440,17 +256,17 @@ extension AttributedString {
 
     /// Removes constructs that can cause AppKit's HTML importer to load a remote resource.
     nonisolated static func resourceSafeHTML(_ html: String) -> String {
-        let patterns = [
-            #"(?is)<(script|style|iframe|object|video|audio)\b[^>]*>.*?</\1\s*>"#,
-            #"(?is)<(?:link|meta|base|img|embed|source|track)\b[^>]*>"#,
-            #"(?is)\s+style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)"#,
-            #"(?is)\s+(?:src|srcset|href|xlink:href|background|poster)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)"#
-        ]
-        return patterns.reduce(html) { value, pattern in
-            guard let expression = try? NSRegularExpression(pattern: pattern) else { return value }
-
-            let range = NSRange(value.startIndex ..< value.endIndex, in: value)
-            return expression.stringByReplacingMatches(in: value, range: range, withTemplate: "")
+        do {
+            let formatting = try Whitelist.none().addTags(
+                "p", "div", "span", "br", "hr", "blockquote", "pre", "code", "kbd", "samp",
+                "b", "strong", "i", "em", "u", "s", "del", "sub", "sup", "small", "a",
+                "h1", "h2", "h3", "h4", "h5", "h6", "ol", "ul", "li", "dl", "dt", "dd",
+                "table", "thead", "tbody", "tfoot", "tr", "th", "td"
+            ).addAttributes("ol", "start", "reversed", "type").addAttributes("li", "value")
+            let settings = OutputSettings().prettyPrint(pretty: false)
+            return try SwiftSoup.clean(html, "", formatting, settings) ?? ""
+        } catch {
+            return ""
         }
     }
 
@@ -492,5 +308,3 @@ extension AttributedString {
     .formStyle(.grouped)
     .frame(width: 420, height: 320)
 }
-
-// swiftlint:enable file_length

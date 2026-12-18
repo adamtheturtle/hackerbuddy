@@ -84,7 +84,8 @@ cp "$archive" "$archives_dir/$archive_name"
 # Verify the exact enclosure against the app's key before replacing a previous feed.
 unset SPARKLE_PRIVATE_ED_KEY
 app="${HACKERBUDDY_APP_PATH:-DerivedData-Release/Build/Products/Release/hackerbuddy-macos.app}"
-swift "$repo_root/scripts/check-appcast.swift" "$archive" "$download_prefix$archive_name" \
+buddy_kit="${BUDDY_KIT_DIR:-$(dirname "$0")/../DerivedData-Release/SourcePackages/checkouts/buddy-kit}"
+swift "$buddy_kit/scripts/check-appcast.swift" "$archive" "$download_prefix$archive_name" \
     "$app/Contents/Info.plist" "$archives_dir/appcast.xml"
 output_tmp="$(mktemp ./appcast.xml.tmp.XXXXXX)"
 cp "$archives_dir/appcast.xml" "$output_tmp"
