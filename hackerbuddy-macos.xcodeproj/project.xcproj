@@ -15,7 +15,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "revision": "d013d7b0b4a50d9db708f1483f963ca68fbe4fec",
+        "version": "0.20.0",
       },
     }, {
       "kind": "remote",
@@ -57,7 +57,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPKit/",
       "version": {
-        "revision": "61fb72921c29403f232c5272b0f37f8cda8efcbe",
+        "version": "0.7.0",
       },
     }, {
       "kind": "remote",
@@ -87,7 +87,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/HackerRankMCP",
       "version": {
-        "revision": "059e2389fb1398114d3ed9aeae11e7d5474d155e",
+        "version": "0.6.0",
       },
     },
   ],
