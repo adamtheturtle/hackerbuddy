@@ -10,7 +10,7 @@ This also applies if you tested HackerBuddy build 1091.
 Keep the previous app until you have added your accounts again and copied any settings you need.
 The new app does not automatically import tokens, preferences, favorites or saved searches.
 If you configured a local MCP client, replace its old server entry with the HackerBuddy configuration from Settings.
-The accounts resource is now `hackerbuddy://accounts`.
+Use the `list_accounts` tool to list configured accounts.
 Demo launch variables now use the `HACKERBUDDY_` prefix.
 
 ## Requirements
