@@ -133,11 +133,6 @@ extension AccountStore {
 
     /// Builds the HackerBuddy account store.
     ///
-    /// The Keychain service string is a permanent compatibility contract: it must never
-    /// change or existing users would lose their saved accounts. Accounts are serialised
-    /// as JSON; there is no legacy store to migrate from and no widget/cache side effects
-    /// yet, so those `Config` hooks are no-ops.
-    ///
     /// - Parameters:
     ///   - isTesting: when true the store seeds from `seed` and skips all persistence, so
     ///     UI tests and demo mode never touch the real login Keychain.
@@ -145,48 +140,31 @@ extension AccountStore {
     static func hackerBuddy(isTesting: Bool = false, seed: [Account] = []) -> AccountStore {
         let logger = Logger(subsystem: "com.adamdangoor.hackerbuddy", category: "accounts")
         let keychain = KeychainStore(service: "com.adamdangoor.hackerbuddy", logger: logger)
-        let config = Config(
+        var config = Config(
             keychain: keychain,
             accountsKey: "accounts",
             currentIDDefaultsKey: currentIDDefaultsKey,
             showAllAccountsDefaultsKey: "hackerbuddy.showAllAccounts",
             encode: { accounts in AccountDataRecovery.shared.encode(accounts) },
             decode: { data in AccountDataRecovery.shared.decode(data, keychain: keychain) },
-            isTestingMode: isTesting,
-            seedForTesting: { seed },
-            migrateIfEmpty: { nil },
-            onAccountsChanged: { _ in },
-            onCurrentChanged: { _ in },
-            // Purge only the deleted account's cached artifacts, preserving other tenants.
-            onRemoved: { account in
-                RecentActivityStore.shared.clear(account: account.id)
-                LivenessSettings.clearSeen(accountID: account.id)
-                SavedSearchStore.clear(accountID: account.id)
-                ListQuery.clear(accountID: account.id)
-                Task {
-                    SpotlightKeywordEnricher.invalidate(accountID: account.id)
-                    await ListPageCache.clear(accountID: account.id)
-                    await HackerBuddySpotlightIndex.remove(accountID: account.id)
-                }
-            },
-            // A changed token/base URL may point at a different backend, so drop every
-            // account-scoped artifact that could otherwise show the previous org's data.
-            onRekeyed: { account in
-                RecentActivityStore.shared.clear(account: account.id)
-                LivenessSettings.clearSeen(accountID: account.id)
-                SavedSearchStore.clear(accountID: account.id)
-                ListQuery.clear(accountID: account.id)
-                Task {
-                    SpotlightKeywordEnricher.invalidate(accountID: account.id)
-                    await ListPageCache.clear(accountID: account.id)
-                    await HackerBuddySpotlightIndex.remove(accountID: account.id)
-                }
-            },
-            logger: logger,
-            onPersistenceResult: { succeeded in
-                AccountDataRecovery.shared.persistenceCompleted(succeeded, keychain: keychain)
-            }
+            inMemoryAccounts: isTesting ? seed : nil
         )
+        // Removal and a change of backend both invalidate the old account's data.
+        config.onRemoved = { account in
+            RecentActivityStore.shared.clear(account: account.id)
+            LivenessSettings.clearSeen(accountID: account.id)
+            SavedSearchStore.clear(accountID: account.id)
+            ListQuery.clear(accountID: account.id)
+            Task {
+                SpotlightKeywordEnricher.invalidate(accountID: account.id)
+                await ListPageCache.clear(accountID: account.id)
+                await HackerBuddySpotlightIndex.remove(accountID: account.id)
+            }
+        }
+        config.onRekeyed = config.onRemoved
+        config.onPersistenceResult = { succeeded in
+            AccountDataRecovery.shared.persistenceCompleted(succeeded, keychain: keychain)
+        }
         return AccountStore(config: config)
     }
 }
