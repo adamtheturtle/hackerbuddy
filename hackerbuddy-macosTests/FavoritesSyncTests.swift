@@ -3,6 +3,7 @@
 //  hackerbuddy-macosTests
 //
 
+import BuddyAppKit
 import Foundation
 @testable import hackerbuddy_macos
 import Testing
@@ -82,13 +83,12 @@ struct FavoritesSyncTests {
     private func withCoordinator(
         _ favorites: FavoritesStore,
         _ store: FakeStore,
-        validAccountIDs: @escaping () -> Set<String> = { ["acc1"] },
         _ body: (FavoritesSyncCoordinator) -> Void
     ) {
         let coordinator = FavoritesSyncCoordinator(
             favorites: favorites,
             store: store,
-            validAccountIDs: validAccountIDs
+            identities: { SyncAccounts(accounts: ["acc1"], id: { $0 }, syncID: { $0 }) }
         )
         coordinator.start()
         withExtendedLifetime(coordinator) { body(coordinator) }
@@ -264,5 +264,65 @@ struct FavoritesSyncTests {
             #expect(pushed?.favorites.map(\.itemID) == ["local"])
             #expect((pushed?.modifiedAt ?? .distantFuture) < Date().addingTimeInterval(5 * 60))
         }
+    }
+}
+
+extension FavoritesSyncTests {
+    @Test func `cloud changes leave the second account with the same identity local`() throws {
+        let accounts = SyncAccounts(accounts: ["acc1", "other"], id: { $0 }, syncID: { _ in "shared" })
+        let favorites = FavoritesStore(defaults: defaults(#function), isTesting: true)
+        let local = FavoriteRef(accountID: "other", collection: .tests, itemID: "private", title: "Local")
+        favorites.toggle(local)
+        let store = FakeStore()
+        let coordinator = FavoritesSyncCoordinator(favorites: favorites, store: store, identities: { accounts })
+        coordinator.start()
+        coordinator.pushLocal()
+        let data = try #require(store.data(forKey: FavoritesSyncCoordinator.key))
+        #expect(try JSONDecoder().decode(FavoritesSyncPayload.self, from: data).favorites.isEmpty)
+        let writes = store.writes
+        store.remoteWrite([FavoriteRef(accountID: "shared", collection: .tests, itemID: "t1", title: "T1")])
+        #expect(favorites.favorites.contains(local))
+        #expect(favorites.favorites.contains(ref("t1")))
+        #expect(store.writes == writes)
+        store.remoteDelete()
+        #expect(favorites.favorites == [local])
+        withExtendedLifetime(coordinator) {}
+    }
+
+    @Test func `stable searches win over legacy keys and local duplicates survive`() throws {
+        let accounts = SyncAccounts(accounts: ["acc1", "other"], id: { $0 }, syncID: { _ in "shared" })
+        let store = FakeStore()
+        let suite = "search-sync-\(UUID())"
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        let local = SavedSearch(name: "Local", query: "private", dateRange: nil)
+        let remote = SavedSearch(name: "New", query: "cloud", dateRange: nil)
+        SavedSearchStore.save([local], restorationKey: "selection.tests.other", defaults: prefs)
+        let payload = SavedSearchSyncPayload(searches: [
+            "selection.tests.acc1": [local],
+            "selection.tests.shared": [remote],
+            "selection.tests.other": [remote]
+        ], modifiedAt: Date().addingTimeInterval(1))
+        try store.setData(JSONEncoder().encode(payload), forKey: SavedSearchSyncCoordinator.key)
+        let coordinator = SavedSearchSyncCoordinator(store: store, defaults: prefs, identities: { accounts })
+        coordinator.adoptRemote()
+        #expect(SavedSearchStore.snapshot(defaults: prefs) == [
+            "selection.tests.acc1": [remote], "selection.tests.other": [local]
+        ])
+        coordinator.pushLocal()
+        let data = try #require(store.data(forKey: SavedSearchSyncCoordinator.key))
+        let pushed = try JSONDecoder().decode(SavedSearchSyncPayload.self, from: data)
+        #expect(pushed.searches == ["selection.tests.shared": [remote]])
+    }
+
+    @Test func `an empty stable history overrides a stale alias without touching duplicate accounts`() {
+        let owner = UUID()
+        let duplicate = UUID()
+        let accounts = SyncAccounts(accounts: [owner, duplicate], id: { $0.uuidString }, syncID: { _ in "shared" })
+        let old = RecentItem(collection: .tests, id: "1", title: "Old", subtitle: nil)
+        let snapshot = [owner.uuidString: [old], duplicate.uuidString: [old]]
+        #expect(RecentActivitySyncCoordinator.translated(snapshot, accounts: accounts) == [owner: [old]])
+        let updated = snapshot.merging(["shared": []]) { _, new in new }
+        #expect(RecentActivitySyncCoordinator.translated(updated, accounts: accounts) == [owner: []])
     }
 }

@@ -3,6 +3,7 @@
 //  hackerbuddy-macos
 //
 
+import BuddyAppKit
 import Foundation
 import os
 
@@ -22,9 +23,7 @@ final class RecentActivitySyncCoordinator {
 
     private let store: KeyValueSyncStore
     private let recents: RecentActivityStore
-    private let accountIDs: () -> Set<UUID>
-    private let localToCloudAccountID: (UUID) -> String?
-    private let cloudToLocalAccountID: (String) -> UUID?
+    private let identities: () -> SyncAccounts
     private var observer: Task<Void, Never>?
     private var isAdopting = false
     private var isActive = false
@@ -32,15 +31,11 @@ final class RecentActivitySyncCoordinator {
     init(
         store: KeyValueSyncStore,
         recents: RecentActivityStore = .shared,
-        accountIDs: @escaping () -> Set<UUID>,
-        localToCloudAccountID: @escaping (UUID) -> String? = { Optional($0).map(\.uuidString) },
-        cloudToLocalAccountID: @escaping (String) -> UUID? = { UUID(uuidString: $0) }
+        identities: @escaping () -> SyncAccounts
     ) {
         self.store = store
         self.recents = recents
-        self.accountIDs = accountIDs
-        self.localToCloudAccountID = localToCloudAccountID
-        self.cloudToLocalAccountID = cloudToLocalAccountID
+        self.identities = identities
     }
 
     deinit { observer?.cancel() }
@@ -57,12 +52,27 @@ final class RecentActivitySyncCoordinator {
     }
 
     private func snapshot() -> [String: [RecentItem]] {
-        Dictionary(uniqueKeysWithValues: accountIDs().compactMap { accountID in
-            let items = recents.recentAll(account: accountID)
-            guard !items.isEmpty, let cloudID = localToCloudAccountID(accountID) else { return nil }
+        let accounts = identities()
+        var local: [String: [RecentItem]] = [:]
+        for key in accounts.syncIDsByAccountID.keys {
+            guard let account = UUID(uuidString: key) else { continue }
 
-            return (cloudID, items)
-        })
+            let items = recents.recentAll(account: account)
+            if !items.isEmpty {
+                local[key] = items
+            }
+        }
+        return accounts.toCloud(local)
+    }
+
+    static func translated(_ snapshot: [String: [RecentItem]], accounts: SyncAccounts) -> [UUID: [RecentItem]] {
+        var result: [UUID: [RecentItem]] = [:]
+        for (local, cloud) in accounts.syncIDsByAccountID {
+            guard let id = UUID(uuidString: local) else { continue }
+
+            result[id] = snapshot[cloud] ?? snapshot[local]
+        }
+        return result
     }
 
     private func availabilityChanged() {
@@ -91,14 +101,9 @@ final class RecentActivitySyncCoordinator {
         let localDate = UserDefaults.standard.object(forKey: RecentActivityStore.modifiedAtKey) as? Date ?? .distantPast
         guard localDate <= payload.modifiedAt else { pushLocal(); return }
 
-        let validIDs = accountIDs()
-        let filtered: [UUID: [RecentItem]] = Dictionary(
-            uniqueKeysWithValues: payload.itemsByAccount.compactMap { cloudID, items in
-                guard let localID = cloudToLocalAccountID(cloudID), validIDs.contains(localID) else { return nil }
-
-                return (localID, items)
-            }
-        )
+        let accounts = identities()
+        let validIDs = Set(accounts.syncIDsByAccountID.keys.compactMap(UUID.init(uuidString:)))
+        let filtered = Self.translated(payload.itemsByAccount, accounts: accounts)
         isAdopting = true
         recents.adopt(filtered, accountIDs: validIDs)
         UserDefaults.standard.set(payload.modifiedAt, forKey: RecentActivityStore.modifiedAtKey)

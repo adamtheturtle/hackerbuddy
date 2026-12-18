@@ -73,37 +73,26 @@ struct HackerBuddyApp: App {
             return ApplicationSyncServices(favorites: nil, savedSearches: nil, preferences: nil, recentActivity: nil)
         }
 
-        let localToCloud: (String) -> String? = { localID in
-            store.accounts.first { $0.id.uuidString == localID }?.cloudIdentity
-        }
-        let cloudToLocal: (String) -> String? = { cloudID in
-            store.accounts.first { $0.cloudIdentity == cloudID || $0.id.uuidString == cloudID }?.id.uuidString
+        // Resolve once per operation so edits and removals take effect immediately.
+        let identities = {
+            SyncAccounts(accounts: store.accounts, id: { $0.id.uuidString }, syncID: { $0.cloudIdentity })
         }
         return ApplicationSyncServices(
             favorites: FavoritesSyncCoordinator(
                 favorites: favorites,
                 store: CloudSyncKeyValueStore(key: FavoritesSyncCoordinator.key),
-                validAccountIDs: { Set(store.accounts.map(\.id.uuidString)) },
-                localToCloudAccountID: localToCloud,
-                cloudToLocalAccountID: cloudToLocal
+                identities: identities
             ),
             savedSearches: SavedSearchSyncCoordinator(
                 store: CloudSyncKeyValueStore(key: SavedSearchSyncCoordinator.key),
-                localToCloudAccountID: localToCloud,
-                cloudToLocalAccountID: cloudToLocal
+                identities: identities
             ),
             preferences: PreferenceSyncCoordinator(
                 store: CloudSyncKeyValueStore(key: PreferenceSyncCoordinator.key)
             ),
             recentActivity: RecentActivitySyncCoordinator(
                 store: CloudSyncKeyValueStore(key: RecentActivitySyncCoordinator.key),
-                accountIDs: { Set(store.accounts.map(\.id)) },
-                localToCloudAccountID: { localID in
-                    store.accounts.first { $0.id == localID }?.cloudIdentity
-                },
-                cloudToLocalAccountID: { cloudID in
-                    store.accounts.first { $0.cloudIdentity == cloudID || $0.id.uuidString == cloudID }?.id
-                }
+                identities: identities
             )
         )
     }
