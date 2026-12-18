@@ -13,6 +13,12 @@
   "packages": [
     {
       "kind": "remote",
+      "repository": "https://github.com/nicklockwood/LRUCache",
+      "version": {
+        "version": "1.3.0",
+      },
+    }, {
+      "kind": "remote",
       "repository": "https://github.com/adamtheturtle/ActivityHistory",
       "version": {
         "version": "0.1.0",
@@ -21,7 +27,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.22.0",
+        "version": "0.23.0",
       },
     }, {
       "kind": "remote",
@@ -228,6 +234,10 @@
         }, {
           "package": "WhatsNewKit",
           "product-name": "WhatsNewKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "LRUCache",
+          "product-name": "LRUCache",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "ActivityHistory",
@@ -494,6 +504,10 @@
         }, {
           "package": "WhatsNewKit",
           "product-name": "WhatsNewKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "LRUCache",
+          "product-name": "LRUCache",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "ActivityHistory",

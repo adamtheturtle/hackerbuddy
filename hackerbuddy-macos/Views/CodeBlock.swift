@@ -3,56 +3,30 @@
 //  hackerbuddy-macos
 //
 
+import BuddyDesignSystem
+import Foundation
+import LRUCache
 import SwiftUI
 
-/// The colour palette for syntax tokens (#94). Uses semantic SwiftUI colours that already adapt
-/// to light and dark mode, so the same theme reads well in both.
-nonisolated enum CodeTheme {
-    static func color(for kind: TokenKind) -> Color {
-        switch kind {
-        case .plain: .primary
-        case .keyword: .pink
-        case .string: .green
-        case .comment: .secondary
-        case .number: .blue
-        }
-    }
-
-    /// Builds a monospaced `AttributedString` for the highlighted code.
-    static func attributed(_ code: String, language: CodeLanguage) -> AttributedString {
-        var result = AttributedString(code)
-        for token in SyntaxHighlighter(language: language).tokens(code) where token.kind != .plain {
-            guard let range = Range(token.range, in: result) else { continue }
-
-            result[range].foregroundColor = color(for: token.kind)
-        }
-        result.font = .system(.body, design: .monospaced)
-        return result
-    }
-}
-
-/// Renders a syntax-highlighted, horizontally scrollable code block with a subtle card
-/// background (#94). Read-only; reused for both problem-statement code and (later) submitted
-/// code.
-private struct SyntaxHighlightKey: Hashable {
+private struct SyntaxHighlightKey: Equatable {
     let code: String
-    let language: CodeLanguage
+    let languageHint: String?
+    let dark: Bool
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.dark == rhs.dark && lhs.languageHint == rhs.languageHint && lhs.code.utf8.elementsEqual(rhs.code.utf8)
+    }
 }
 
 struct CodeBlock: View {
     let code: String
-    let language: CodeLanguage
+    let languageHint: String?
+    @Environment(\.colorScheme) private var colorScheme
     @State private var highlightedKey: SyntaxHighlightKey?
     @State private var highlightedCode: AttributedString?
 
-    init(code: String, languageHint: String?) {
-        self.code = code
-        language = CodeLanguage.detect(hint: languageHint)
-    }
-
-    init(code: String, language: CodeLanguage) {
-        self.code = code
-        self.language = language
+    private var key: SyntaxHighlightKey {
+        SyntaxHighlightKey(code: code, languageHint: languageHint, dark: colorScheme == .dark)
     }
 
     var body: some View {
@@ -71,14 +45,13 @@ struct CodeBlock: View {
 
             ScrollView(.horizontal, showsIndicators: true) {
                 Group {
-                    let key = SyntaxHighlightKey(code: code, language: language)
                     if highlightedKey == key, let highlightedCode {
                         Text(highlightedCode)
                     } else {
                         Text(code)
-                            .font(.system(.body, design: .monospaced))
                     }
                 }
+                .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,72 +59,20 @@ struct CodeBlock: View {
             .accessibilityHint("Scroll horizontally to read overflowing code.")
         }
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
-        .task(id: SyntaxHighlightKey(code: code, language: language)) {
-            await prepareHighlight()
+        .task(id: key) {
+            let request = key
+            let result = await SyntaxHighlighter.highlight(code, language: languageHint, dark: request.dark)
+            guard !Task.isCancelled else { return }
+
+            highlightedCode = result
+            highlightedKey = request
         }
-    }
-
-    private func prepareHighlight() async {
-        let key = SyntaxHighlightKey(code: code, language: language)
-        if let cached = SyntaxHighlightCache.value(for: key) {
-            highlightedKey = key
-            highlightedCode = cached
-            return
-        }
-
-        highlightedKey = nil
-        highlightedCode = nil
-        let prepared = await Task.detached(priority: .userInitiated) {
-            CodeTheme.attributed(key.code, language: key.language)
-        }.value
-        guard !Task.isCancelled else { return }
-
-        SyntaxHighlightCache.store(prepared, for: key)
-        highlightedKey = key
-        highlightedCode = prepared
     }
 
     /// A short uppercased language tag shown in the corner, or `nil` for unrecognised code.
     private var languageLabel: String? {
-        switch language {
-        case .swift: "SWIFT"
-        case .python: "PYTHON"
-        case .javascript: "JS"
-        case .java: "JAVA"
-        case .cFamily: "C/C++"
-        case .ruby: "RUBY"
-        case .golang: "GO"
-        case .sql: "SQL"
-        case .plain: nil
-        }
-    }
-}
-
-@MainActor
-private enum SyntaxHighlightCache {
-    private static let maximumCharacters = 500_000
-    private static var values: [SyntaxHighlightKey: AttributedString] = [:]
-    private static var keys: [SyntaxHighlightKey] = []
-    private static var characterCount = 0
-
-    static func value(for key: SyntaxHighlightKey) -> AttributedString? {
-        values[key]
-    }
-
-    static func store(_ value: AttributedString, for key: SyntaxHighlightKey) {
-        guard values[key] == nil else { return }
-
-        let cost = key.code.count
-        guard cost <= maximumCharacters else { return }
-
-        while characterCount + cost > maximumCharacters, let oldest = keys.first {
-            keys.removeFirst()
-            values[oldest] = nil
-            characterCount -= oldest.code.count
-        }
-        values[key] = value
-        keys.append(key)
-        characterCount += cost
+        let language = CodeLanguage.detect(hint: languageHint)
+        return language == .plain ? nil : language.rawValue
     }
 }
 
@@ -159,6 +80,7 @@ private enum SyntaxHighlightCache {
 /// blocks while keeping the surrounding prose on the existing `HTMLText` path (#94/#35). Drop-in
 /// replacement for `HTMLText` for the rich text fields.
 struct HighlightedHTMLText: View {
+    private static let cache = LRUCache<String, [HTMLCodeBlocks.Segment]>(countLimit: 80)
     let html: String
     var showsPlaceholder = true
     @State private var segmentedHTML: String?
@@ -168,7 +90,7 @@ struct HighlightedHTMLText: View {
         if segmentedHTML == html, let segments {
             return segments
         }
-        return HTMLCodeBlockSegmentCache.segments(for: html)
+        return Self.cache.value(forKey: html)
     }
 
     var body: some View {
@@ -197,7 +119,7 @@ struct HighlightedHTMLText: View {
 
     @MainActor
     private func prepareSegments() async {
-        if let cached = HTMLCodeBlockSegmentCache.segments(for: html) {
+        if let cached = Self.cache.value(forKey: html) {
             segmentedHTML = html
             segments = cached
             return
@@ -213,30 +135,9 @@ struct HighlightedHTMLText: View {
         }.value
         guard !Task.isCancelled else { return }
 
-        HTMLCodeBlockSegmentCache.store(prepared, for: html)
+        Self.cache.setValue(prepared, forKey: html)
         segmentedHTML = html
         segments = prepared
-    }
-}
-
-@MainActor
-private enum HTMLCodeBlockSegmentCache {
-    private static let capacity = 80
-    private static var values: [String: [HTMLCodeBlocks.Segment]] = [:]
-    private static var keys: [String] = []
-
-    static func segments(for html: String) -> [HTMLCodeBlocks.Segment]? {
-        values[html]
-    }
-
-    static func store(_ segments: [HTMLCodeBlocks.Segment], for html: String) {
-        guard values[html] == nil else { return }
-
-        values[html] = segments
-        keys.append(html)
-        if keys.count > capacity {
-            values[keys.removeFirst()] = nil
-        }
     }
 }
 
@@ -267,7 +168,7 @@ private enum HTMLCodeBlockSegmentCache {
         let count = 42
         return "Hello, \\(name)!"
     }
-    """, language: .swift)
+    """, languageHint: "swift")
         .padding()
         .frame(width: 420)
 }
