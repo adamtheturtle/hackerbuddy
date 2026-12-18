@@ -26,4 +26,5 @@ trap eject_image EXIT
 apps=("$volume"/*.app)
 [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || exit 1
 codesign --verify --deep --strict --verbose=2 "${apps[0]}"
-swift "$(dirname "$0")/check-dmg-launch.swift" "${apps[0]}"
+buddy_kit="${BUDDY_KIT_DIR:-$(dirname "$0")/../DerivedData-Release/SourcePackages/checkouts/buddy-kit}"
+swift "$buddy_kit/scripts/check-dmg-launch.swift" "${apps[0]}" HackerBuddy

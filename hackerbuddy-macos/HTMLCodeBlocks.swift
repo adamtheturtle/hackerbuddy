@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftSoup
 
 /// Splits an HTML fragment into prose and fenced code segments (#94).
 ///
@@ -99,83 +100,25 @@ nonisolated enum HTMLCodeBlocks {
     /// A language hint pulled from a `language-xxx`/`lang-xxx` class or a `lang="xxx"` attribute
     /// on the `<pre>` tag or the inner `<code>` tag, or `nil` when none is present.
     static func languageHint(openTag: String, inner: String) -> String? {
-        let codeTag = inner.range(of: "<code", options: .caseInsensitive).map { range -> String in
-            let tail = inner[range.lowerBound...]
-            guard let end = tail.range(of: ">") else { return String(tail) }
+        // Parse metadata only. Parsing the code as ordinary HTML would lose
+        // generic type parameters and literal comparisons in unescaped examples.
+        guard let document = try? SwiftSoup.parseBodyFragment(openTag + inner + "</pre>") else { return nil }
 
-            return String(tail[..<end.upperBound])
-        }
-        for source in [openTag, codeTag] {
-            if let source, let hint = hint(in: source) {
-                return hint
-            }
-        }
-        return nil
-    }
+        for name in ["pre", "code"] {
+            guard let element = try? document.select(name).first() else { continue }
 
-    private static func hint(in tag: String) -> String? {
-        // `class="language-python"` / `class="lang-py"` / `class="python"`, or `lang="python"`.
-        if let classValue = attribute(named: "class", in: tag) {
-            let classes = classValue.split(whereSeparator: \.isWhitespace).map(String.init)
-            for className in classes {
-                if className.lowercased().hasPrefix("language-") {
-                    return String(className.dropFirst("language-".count))
-                }
-                if className.lowercased().hasPrefix("lang-") {
-                    return String(className.dropFirst("lang-".count))
+            let classes = ((try? element.attr("class")) ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
+            for token in classes {
+                for prefix in ["language-", "lang-"] where token.lowercased().hasPrefix(prefix) {
+                    return String(token.dropFirst(prefix.count))
                 }
             }
-            if let lang = attribute(named: "lang", in: tag) {
+            if let lang = try? element.attr("lang"), !lang.isEmpty {
                 return lang
             }
-            return classes.first { CodeLanguage.detect(hint: $0) != .plain }
-        }
-        return attribute(named: "lang", in: tag)
-    }
-
-    /// Reads an attribute only when `name` is its complete name, not a suffix such as
-    /// `data-lang`.
-    private static func attribute(named name: String, in tag: String) -> String? {
-        var searchStart = tag.startIndex
-        while let match = tag.range(
-            of: name,
-            options: [.caseInsensitive],
-            range: searchStart ..< tag.endIndex
-        ) {
-            searchStart = match.upperBound
-            let hasLeadingBoundary = match.lowerBound == tag.startIndex
-                || tag[tag.index(before: match.lowerBound)].isWhitespace
-                || tag[tag.index(before: match.lowerBound)] == "<"
-            guard hasLeadingBoundary else { continue }
-
-            var index = match.upperBound
-            while index < tag.endIndex, tag[index].isWhitespace {
-                tag.formIndex(after: &index)
+            if let known = classes.first(where: { CodeLanguage.detect(hint: $0) != .plain }) {
+                return known
             }
-            guard index < tag.endIndex, tag[index] == "=" else { continue }
-
-            tag.formIndex(after: &index)
-            while index < tag.endIndex, tag[index].isWhitespace {
-                tag.formIndex(after: &index)
-            }
-            guard index < tag.endIndex else { return nil }
-
-            let quote: Character? = tag[index] == "\"" || tag[index] == "'" ? tag[index] : nil
-            if quote != nil {
-                tag.formIndex(after: &index)
-            }
-            let valueStart = index
-            while index < tag.endIndex {
-                if let quote, tag[index] == quote {
-                    break
-                }
-                if quote == nil, tag[index].isWhitespace || tag[index] == ">" {
-                    break
-                }
-                tag.formIndex(after: &index)
-            }
-            let value = String(tag[valueStart ..< index])
-            return value.isEmpty ? nil : value
         }
         return nil
     }

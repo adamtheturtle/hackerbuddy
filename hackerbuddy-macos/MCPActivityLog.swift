@@ -131,18 +131,7 @@ nonisolated enum MCPActivityLog {
 
     /// Removes line-breaking/control input and caps a human-readable activity field.
     static func normalizedSummary(_ value: String, maxCharacters: Int) -> String {
-        let bounded = value.prefix(maxCharacters + 1)
-        let wasTruncated = bounded.count > maxCharacters
-        let prefix = String(bounded.prefix(maxCharacters))
-        let normalized = prefix
-            .components(separatedBy: .whitespacesAndNewlines)
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
-            .unicodeScalars
-            .filter { !CharacterSet.controlCharacters.contains($0) }
-            .map(String.init)
-            .joined()
-        return wasTruncated ? "\(normalized)…" : normalized
+        ActivityText.summary(value, maxCharacters: maxCharacters, maxBytes: maxCharacters * 4)
     }
 
     static func boundedEntry(

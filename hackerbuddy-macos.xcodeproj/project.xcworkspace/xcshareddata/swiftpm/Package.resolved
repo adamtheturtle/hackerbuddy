@@ -1,13 +1,13 @@
 {
-  "originHash" : "1ed4b81070652d5c89be4b0dc86e64abac1dc79aafc047c3e1b7fd736fe7c407",
+  "originHash" : "2b78835857eee0f4ff024f95a50f28c679a25f547398e2a37402617bc3bd25cc",
   "pins" : [
     {
       "identity" : "activityhistory",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/ActivityHistory",
       "state" : {
-        "revision" : "361cd167909624c13558a9946950f94c6477d44b",
-        "version" : "0.1.0"
+        "revision" : "f7648df7d96fa9753da9d084f385b8ac6faee9af",
+        "version" : "0.2.0"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/buddy-kit",
       "state" : {
-        "revision" : "c8b6083409cdd6d4d8936f9cf86dbbc5ea2f58e4",
-        "version" : "0.23.0"
+        "revision" : "a26b314a8113ec54b7cd3f68fa9ca085ee7d309c",
+        "version" : "0.24.0"
       }
     },
     {
@@ -164,15 +164,6 @@
       }
     },
     {
-      "identity" : "swift-concurrency-extras",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/pointfreeco/swift-concurrency-extras",
-      "state" : {
-        "revision" : "a90e2e40a7a840a853dd29e57cbef5dbb72c9d5b",
-        "version" : "1.4.0"
-      }
-    },
-    {
       "identity" : "swift-crypto",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-crypto.git",
@@ -227,30 +218,30 @@
       }
     },
     {
+      "identity" : "swiftemailvalidator",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ekscrypto/SwiftEmailValidator.git",
+      "state" : {
+        "revision" : "94fb51bf1b579624915eb37ff0d3ffc502ecd6c1",
+        "version" : "1.7.0"
+      }
+    },
+    {
+      "identity" : "swiftsoup",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/scinfu/SwiftSoup",
+      "state" : {
+        "revision" : "0f2673d141da653f5a0747525524dbed72dbc4ff",
+        "version" : "2.15.0"
+      }
+    },
+    {
       "identity" : "swiftui-flow",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tevelee/SwiftUI-Flow",
       "state" : {
         "revision" : "798364823cdfc6afb4aff43eff5a3ddbca89b54f",
         "version" : "3.4.0"
-      }
-    },
-    {
-      "identity" : "swiftui-math",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/gonzalezreal/swiftui-math",
-      "state" : {
-        "revision" : "0b5c2cfaaec8d6193db206f675048eeb5ce95f71",
-        "version" : "0.1.0"
-      }
-    },
-    {
-      "identity" : "textual",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/adamtheturtle/textual",
-      "state" : {
-        "revision" : "b8fa39f6b6e48a834a36547eac1028a4bd1c84df",
-        "version" : "0.6.0"
       }
     },
     {
