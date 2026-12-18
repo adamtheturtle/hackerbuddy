@@ -143,7 +143,7 @@ nonisolated struct Account: StorableAccount, Codable, Identifiable, Hashable {
     }
 
     /// A deterministic, non-secret cross-device identity for synchronizing account-scoped user
-    /// state without putting the token or email itself in iCloud. The validated current-user email
+    /// state without putting the token or email itself in the key-value store. The validated current-user email
     /// distinguishes accounts on the same HackerRank host; legacy accounts fall back to their
     /// normalized label until identity discovery succeeds.
     var cloudIdentity: String {
@@ -222,7 +222,7 @@ nonisolated struct Account: StorableAccount, Codable, Identifiable, Hashable {
 
     /// A changed token or base URL points at potentially different data, so the store
     /// fires `onRekeyed` to invalidate caches keyed by this account.
-    func pointsAtDifferentBackend(than other: Self) -> Bool {
+    nonisolated func pointsAtDifferentBackend(than other: Self) -> Bool {
         token != other.token || serverIdentity != other.serverIdentity
     }
 }
