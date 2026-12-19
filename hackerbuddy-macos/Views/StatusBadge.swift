@@ -16,6 +16,7 @@ struct StatusBadge: View {
         HStack(spacing: 5) {
             Image(systemName: systemImage)
                 .font(.caption2.weight(.semibold))
+                .foregroundStyle(tint)
                 .frame(width: 11, height: 11)
                 .accessibilityHidden(true)
 
@@ -31,7 +32,7 @@ struct StatusBadge: View {
         .padding(.trailing, 8)
         .padding(.vertical, 3)
         .background(tint.opacity(0.15), in: Capsule())
-        .foregroundStyle(tint)
+        .foregroundStyle(.primary)
         .accessibilityElement(children: .combine)
     }
 }

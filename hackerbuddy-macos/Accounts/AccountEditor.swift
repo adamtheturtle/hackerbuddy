@@ -73,6 +73,7 @@ struct AccountEditor: View {
     @State private var selectedIcon: String
     @State private var selectedTintHex: String?
     @State private var validation: CredentialValidationState = .idle
+    @State private var connectionExpanded: Bool
     @State private var isTokenRevealed = false
     @State private var scopeWarning: String?
     @State private var validationTask: Task<Void, Never>?
@@ -95,6 +96,8 @@ struct AccountEditor: View {
         self.onDirtyChange = onDirtyChange
         _label = State(initialValue: existing?.label ?? "")
         _token = State(initialValue: existing?.token ?? "")
+        _connectionExpanded = State(initialValue: existing?.scimToken?.isEmpty == false
+            || existing?.baseURLOverride?.isEmpty == false)
         _scimToken = State(initialValue: existing?.scimToken ?? "")
         _baseURLOverride = State(initialValue: existing?.baseURLOverride ?? "")
         _userEmail = State(initialValue: existing?.userEmail ?? "")
@@ -147,6 +150,27 @@ struct AccountEditor: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
+    private var connectionFields: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            fieldRow("Provisioning token") {
+                SecureField("Optional SCIM token", text: $scimToken)
+                    .textFieldStyle(.roundedBorder)
+                    .textContentType(.password)
+                    .accessibilityLabel("Provisioning token")
+                    .help("A separate SCIM credential for user and group provisioning. Stored in Keychain.")
+            }
+
+            fieldRow("Base URL") {
+                TextField("", text: $baseURLOverride, prompt: Text(Account.defaultBaseURL.absoluteString))
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("Base URL")
+                    .help("Override only for regional HackerRank deployments. Leave blank to use the default.")
+            }
+        }
+        .padding(.top, 8)
+    }
+
     private var formFields: some View {
         VStack(alignment: .leading, spacing: 10) {
             fieldRow("Personal access token") {
@@ -173,20 +197,14 @@ struct AccountEditor: View {
                 }
             }
 
-            fieldRow("Provisioning token") {
-                SecureField("Optional SCIM token", text: $scimToken)
-                    .textFieldStyle(.roundedBorder)
-                    .textContentType(.password)
-                    .accessibilityLabel("Provisioning token")
-                    .help("A separate SCIM credential for user and group provisioning. Stored in Keychain.")
+            fieldRow("") {
+                GetTokenLink().font(.callout)
             }
 
-            fieldRow("Base URL") {
-                TextField("", text: $baseURLOverride, prompt: Text(Account.defaultBaseURL.absoluteString))
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .accessibilityLabel("Base URL")
-                    .help("Override only for regional HackerRank deployments. Leave blank to use the default.")
+            DisclosureGroup(isExpanded: $connectionExpanded) {
+                connectionFields
+            } label: {
+                Label("Provisioning and regional server", systemImage: "network")
             }
 
             if isEditing || isValidated {
@@ -199,7 +217,7 @@ struct AccountEditor: View {
                                 label = Account.limitedLabel(value)
                             }
                         if duplicateLabelMessage() != nil {
-                            Text("Use a unique description so this account is distinguishable in selectors.")
+                            Text("Choose a different description for this account.")
                                 .font(.caption)
                                 .foregroundStyle(.red)
                         }
@@ -249,16 +267,6 @@ struct AccountEditor: View {
                     .opacity(hasCustomAppearance ? 1 : 0)
                     .disabled(!hasCustomAppearance)
                     .accessibilityHidden(!hasCustomAppearance)
-                }
-            }
-
-            fieldRow("") {
-                VStack(alignment: .leading, spacing: 4) {
-                    GetTokenLink()
-                        .font(.callout)
-                    Text("Requires a HackerRank for Work personal access token.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
         }

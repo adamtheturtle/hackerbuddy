@@ -86,10 +86,7 @@ extension SettingsView {
                 Task { await LivenessMonitor.shared.sweep(store: store) }
             }
         } footer: {
-            Text("Keeps a count of scheduled interviews on the Dock icon and, optionally, " +
-                "posts a notification when new interviews appear, refreshed in the background " +
-                "even when no window is open. Current account follows the visible account scope, " +
-                "including all visible accounts in merged mode.")
+            Text("Updates run with windows closed. In merged mode, Current account includes all visible accounts.")
         }
     }
 }
