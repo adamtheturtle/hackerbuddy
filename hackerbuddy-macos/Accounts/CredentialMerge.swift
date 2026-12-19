@@ -49,9 +49,29 @@ private extension Account {
     }
 }
 
+nonisolated struct CredentialConflict: Error, Hashable {
+    let key: UUID
+    let name: String
+    let local: Data?
+    let cloud: Data?
+
+    init(key: UUID, current: Account?, incoming: Account?) throws {
+        self.key = key
+        name = current?.label ?? incoming?.label ?? key.uuidString
+        local = try current.map(CredentialReceipt.init)?.digest
+        cloud = try incoming.map(CredentialReceipt.init)?.digest
+    }
+}
+
+nonisolated enum CredentialChoice: Sendable {
+    case device
+    case cloud
+}
+
 /// A three-way merge. Only a successful local save can advance the local receipt.
 /// Conflicting edits on two Macs must not silently replace a working credential.
 nonisolated struct CredentialMerge: Sendable {
+    private let choices: [CredentialConflict: CredentialChoice]
     private(set) var accounts: [Account]
     private(set) var writes: [UUID: CredentialRecord] = [:]
     private(set) var receipts: [UUID: CredentialReceipt]
@@ -61,13 +81,14 @@ nonisolated struct CredentialMerge: Sendable {
         local: [Account],
         remote: [UUID: CredentialRecord],
         previous: [UUID: CredentialReceipt],
-        removals: Set<UUID>
+        removals: Set<UUID>, choices: [CredentialConflict: CredentialChoice] = [:]
     ) throws {
         guard local.count <= 256, remote.count <= 1024,
               Set(local.map(\.id)).count == local.count,
               Set(previous.values.map(\.localID)).count == previous.count
         else { throw CredentialSyncError.invalid }
 
+        self.choices = choices
         accounts = local
         receipts = previous
         var claimed = Set<UUID>()
@@ -105,12 +126,22 @@ nonisolated struct CredentialMerge: Sendable {
             if let linked = receipts[key] {
                 return linked.localID
             }
+            if local.contains(where: { $0.id == key }) {
+                return key
+            }
             // The same account may have been set up independently on both Macs.
             if let match = local.first(where: { !$0.pointsAtDifferentBackend(than: account) }) {
                 return match.id
             }
         }
         return receipts[key]?.localID ?? key
+    }
+
+    private func useDevice(_ key: UUID, _ current: Account?, _ incoming: Account?) throws -> Bool {
+        let conflict = try CredentialConflict(key: key, current: current, incoming: incoming)
+        guard let choice = choices[conflict] else { throw conflict }
+
+        return choice == .device
     }
 
     private mutating func reconcile(
@@ -120,7 +151,10 @@ nonisolated struct CredentialMerge: Sendable {
         switch record {
         case .removed:
             if let current {
-                guard try CredentialReceipt(current) == prior else { throw CredentialSyncError.conflict }
+                if try CredentialReceipt(current) != prior, try useDevice(key, current, nil) {
+                    try publish(current, key: key)
+                    return
+                }
 
                 accounts.removeAll { $0.id == localID }
             } else {
@@ -133,10 +167,12 @@ nonisolated struct CredentialMerge: Sendable {
             if let current {
                 try mergeExisting(current, incoming: incoming, key: key)
             } else if removing {
-                guard try CredentialReceipt(incoming) == prior else { throw CredentialSyncError.conflict }
-
-                writes[key] = .removed
-                receipts[key] = nil
+                if try CredentialReceipt(incoming) != prior, try !useDevice(key, nil, incoming) {
+                    accounts.append(incoming)
+                } else {
+                    writes[key] = .removed
+                    receipts[key] = nil
+                }
                 completedRemovals.insert(localID)
             } else {
                 accounts.append(incoming)
@@ -156,14 +192,14 @@ nonisolated struct CredentialMerge: Sendable {
             receipts[key] = local
         } else if receipts[key] == cloud {
             try publish(current, key: key)
-        } else if receipts[key] == local {
+        } else if try receipts[key] == local || !useDevice(key, current, incoming) {
             guard let index = accounts.firstIndex(where: { $0.id == current.id }) else {
                 throw CredentialSyncError.invalid
             }
 
             accounts[index] = incoming
         } else {
-            throw CredentialSyncError.conflict
+            try publish(current, key: key)
         }
     }
 

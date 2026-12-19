@@ -19,32 +19,45 @@ nonisolated enum CredentialVault {
 
     /// A per-install marker must still exist in the selected iCloud Keychain.
     /// A signed-out Mac or a switch to a different Apple Account must not seed that vault.
-    static func verifyEnrollment(_ registration: String, create: Bool) throws {
+    static func verifyEnrollment(_ registration: String, create: Bool,
+                                 marker: (UUID, Bool) throws -> Data = enrollmentMarker) throws {
         guard let id = UUID(uuidString: registration) else { throw CredentialSyncError.invalid }
+        guard try marker(id, create) == Data([1]) else { throw CredentialSyncError.unavailable }
+    }
 
+    private static func enrollmentMarker(_ id: UUID, create: Bool) throws -> Data {
         var request = query(id)
         request[kSecAttrService as String] = "com.adamdangoor.hackerbuddy.account-sync.enrollment"
         if create {
             request[kSecValueData as String] = Data([1])
             request[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked
-            guard SecItemAdd(request as CFDictionary, nil) == errSecSuccess else {
+            let status = SecItemAdd(request as CFDictionary, nil)
+            if status == errSecSuccess {
+                return Data([1])
+            }
+            guard status == errSecDuplicateItem else {
                 throw CredentialSyncError.unavailable
             }
-        } else {
-            request[kSecReturnData as String] = true
-            var result: CFTypeRef?
-            guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
-                  result as? Data == Data([1]) else { throw CredentialSyncError.unavailable }
+
+            return try enrollmentMarker(id, create: false)
         }
+        request[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { throw CredentialSyncError.unavailable }
+
+        return data
     }
 
-    static func reconcile(accounts: [Account], removals: Set<UUID>) throws -> CredentialMerge {
+    static func reconcile(accounts: [Account], removals: Set<UUID>,
+                          choices: [CredentialConflict: CredentialChoice]) throws -> CredentialMerge {
         let persisted: [Account] = try readLocal("accounts", fallback: [])
         guard persisted == accounts else { throw CredentialSyncError.pending }
 
         let previous: [UUID: CredentialReceipt] = try readLocal(receiptKey, fallback: [:])
         let records = try readRecords()
-        let merge = try CredentialMerge(local: accounts, remote: records, previous: previous, removals: removals)
+        let merge = try CredentialMerge(local: accounts, remote: records, previous: previous,
+                                        removals: removals, choices: choices)
         for (id, record) in merge.writes {
             try Task.checkCancellation()
             try write(record, id: id, replacing: records[id])

@@ -12,6 +12,7 @@ import SwiftUI
 /// window so the app never opens duplicate main windows, plus a `Settings`
 /// scene for preferences and account management.
 struct HackerBuddyApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     static let isDemo = ProcessInfo.processInfo.environment["HACKERBUDDY_DEMO"] == "1"
 
     // periphery:ignore
@@ -123,6 +124,11 @@ struct HackerBuddyApp: App {
                     Text(presenceError ?? "")
                 }
                 .preferredColorScheme(appearance.colorScheme)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                CredentialSync.shared.sync()
+            }
         }
         .commands {
             AppCommands(palette: palette, openLink: openLink, commandContext: commandContext)
