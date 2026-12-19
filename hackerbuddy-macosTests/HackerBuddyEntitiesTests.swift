@@ -140,7 +140,7 @@ struct HackerBuddyEntitiesTests {
 
         HackerBuddyDeepLink.open(
             collection: .tests,
-            accountID: account.id.uuidString,
+            accountID: account.id.uuidString.lowercased(),
             itemID: "t99",
             store: store
         )
