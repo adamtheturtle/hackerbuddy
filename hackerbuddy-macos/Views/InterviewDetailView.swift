@@ -119,7 +119,6 @@ struct InterviewDetailView: View {
             detailLoadStatus
 
             Section("Properties") {
-                OptionalRow("Status", DisplayFormat.enumLabel(interview.status))
                 scheduledRow(label: "Scheduled start", raw: displayScheduledFrom) { newDate in
                     guard let end = DisplayFormat.parseDate(displayScheduledTo),
                           Self.isValidSchedule(start: newDate, end: end)
@@ -148,9 +147,13 @@ struct InterviewDetailView: View {
                     editedScheduledTo = value
                     return true
                 }
-                OptionalRow("Created", DisplayFormat.date(interview.createdAt))
-                OptionalRow("Updated", DisplayFormat.date(interview.updatedAt))
-                OptionalRow("Ended", DisplayFormat.date(interview.endedAt))
+                if interview.createdAt != nil || interview.updatedAt != nil || interview.endedAt != nil {
+                    DisclosureGroup("Activity") {
+                        OptionalRow("Created", DisplayFormat.date(interview.createdAt))
+                        OptionalRow("Updated", DisplayFormat.date(interview.updatedAt))
+                        OptionalRow("Ended", DisplayFormat.date(interview.endedAt))
+                    }
+                }
                 OptionalRow("Thumbs up", interview.thumbsUp.map(String.init))
 
                 if let report = interview.reportURL, let url = URL.remoteWebURL(from: report) {

@@ -160,8 +160,8 @@ extension View {
     }
 
     func listRowMetadataStyle() -> some View {
-        font(.caption)
-            .foregroundStyle(.secondary)
+        font(.caption.weight(.medium))
+            .foregroundStyle(.primary)
             .lineLimit(1)
             .truncationMode(.tail)
     }
@@ -226,8 +226,8 @@ struct RowDateLabel: View {
             if let date {
                 let labels = RelativeDateLabel.labels(for: date)
                 Text(labels.relative)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                     .help(labels.tooltip)
                     .accessibilityLabel(labels.tooltip)
