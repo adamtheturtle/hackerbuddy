@@ -21,7 +21,8 @@ Demo launch variables now use the `HACKERBUDDY_` prefix.
   To share accounts between your Macs, turn on **Sync accounts with iCloud Keychain** in **Settings → General** on each Mac.
   This includes personal access tokens, SCIM tokens, server addresses and profile details.
   Only enable it if your organization permits credential sync.
-  HackerBuddy checks on launch, after account changes and when you select **Sync Now**.
+  HackerBuddy checks on launch, when you return to the app, after account changes and when you select **Sync Now**.
+  If both devices edit the same account, select **Resolve Conflict** to choose which copy to keep.
   Account removals propagate while sync is enabled.
   Turning sync off keeps existing copies.
   HackerBuddy excludes demo accounts from sync.
