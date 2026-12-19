@@ -249,10 +249,12 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
     @State var isNamingSearch = false
     @State var newSearchName = ""
     @State var commandOwner = UUID()
+    @State private var hasVisibleRows = false
 
     var body: some View {
         HSplitView {
             listColumn
+                .onPreferenceChange(HasVisibleRows.self) { hasVisibleRows = $0 }
                 .frame(minWidth: 300, idealWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(nsColor: .textBackgroundColor))
             if !detailPaneHidden {
@@ -401,8 +403,18 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
             )
         }
     }
+}
 
-    @ViewBuilder private var loadedList: some View {
+private struct HasVisibleRows: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+private extension LoadableList {
+    @ViewBuilder var loadedList: some View {
         let visible = visibleItems
         VStack(spacing: 0) {
             // PadBuddy-style filter bar (#55/#25/#19): a saved-search recall row above the
@@ -481,6 +493,7 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .preference(key: HasVisibleRows.self, value: !visible.isEmpty)
         // Anchor the facet bar + list to the top of the column (matters for the filtered-empty
         // state, whose placeholder would otherwise float in the vertical centre) (#111).
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -508,8 +521,10 @@ private extension LoadableList {
         NavigationStack {
             if let detailItem {
                 detail(detailItem)
-            } else {
+            } else if hasVisibleRows {
                 DetailSelectionPlaceholder(collectionTitle: title)
+            } else {
+                Color.clear
             }
         }
     }
