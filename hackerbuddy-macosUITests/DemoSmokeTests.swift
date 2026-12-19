@@ -33,12 +33,78 @@ final class DemoSmokeTests: XCTestCase {
         let app = launchDemo(appearance: appearance)
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
 
+        func audit(_ page: String) {
+            print("AXPAGE",page)
+            do {
+                try app.performAccessibilityAudit { issue in
+                    print("AXISSUE", page, issue.auditType.rawValue, issue.compactDescription, issue.element?.debugDescription ?? "unknown")
+                    return true
+                }
+            } catch { XCTFail("Audit failed: \(error)") }
+        }
         for section in sections {
             navigate(to: section, in: app)
+            Thread.sleep(forTimeInterval: 1)
             let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
             attachment.name = "HackerBuddy-\(appearance)-\(section)"
             attachment.lifetime = .keepAlways
             add(attachment)
+            audit(section)
+            if section == "Tests", appearance == "Dark" {
+                app.typeKey("f", modifierFlags: .command)
+                Thread.sleep(forTimeInterval: 1)
+                app.typeText("zzzznorecords")
+                Thread.sleep(forTimeInterval: 2)
+                let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+                shot.name = "SearchEmpty"
+                shot.lifetime = .keepAlways
+                add(shot)
+                XCTAssertFalse(app.staticTexts["Select a test"].firstMatch.exists)
+                let search = app.searchFields.firstMatch
+                if search.exists { XCTAssertEqual(search.value as? String, "zzzznorecords") }
+                app.typeKey("k", modifierFlags: [.command,.shift])
+                XCTAssertTrue(app.staticTexts["Select a test"].firstMatch.waitForExistence(timeout: 8))
+                Thread.sleep(forTimeInterval: 1)
+            }
+            if section == "Tests" {
+                let disclosure = app.descendants(matching: .any).matching(identifier: "filter-disclosure").firstMatch
+                XCTAssertTrue(disclosure.waitForExistence(timeout: 6))
+                disclosure.click()
+                Thread.sleep(forTimeInterval: 1)
+                let expanded = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+                expanded.name = "Expanded"
+                expanded.lifetime = .keepAlways
+                add(expanded)
+                disclosure.click()
+                if app.staticTexts["Backend Engineer Screen"].firstMatch.exists {
+                    app.staticTexts["Backend Engineer Screen"].firstMatch.click()
+                    Thread.sleep(forTimeInterval: 1)
+                    let detail = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+                    detail.name = "Detail"
+                    detail.lifetime = .keepAlways
+                    add(detail)
+                    audit("Detail")
+                }
+            }
+        }
+        app.typeKey(",", modifierFlags: .command)
+        Thread.sleep(forTimeInterval: 2)
+        let settings = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        settings.name = "Settings"
+        settings.lifetime = .keepAlways
+        add(settings)
+        audit("General")
+        for pane in ["MCP Server", "Accounts"] {
+            let tab = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", pane, pane)).firstMatch
+            if tab.exists && tab.isHittable {
+                tab.click()
+                Thread.sleep(forTimeInterval: 1)
+                audit(pane)
+                let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+                shot.name = pane
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
         }
     }
 
