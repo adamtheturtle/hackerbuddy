@@ -305,20 +305,21 @@ enum HackerBuddyDeepLink {
         defaults: UserDefaults = .standard,
         router: DeepLinkRouter = .shared
     ) -> Bool {
-        guard let encodedID = UUID(uuidString: accountID),
+        guard !itemID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let encodedID = UUID(uuidString: accountID),
               store.accounts.contains(where: { $0.id == encodedID })
         else { return false }
 
         store.showAllAccounts = false
         store.currentAccountID = encodedID
-        defaults.set(itemID, forKey: selectionKey(collection: collection, accountID: accountID))
+        defaults.set(itemID, forKey: selectionKey(collection: collection, accountID: encodedID.uuidString))
         defaults.set(collection.section.rawValue, forKey: "selectedSection")
         // Poke the router so a list that is *already on screen* (e.g. clicking a favourite for the
         // section you're already viewing) jumps to the item immediately (#122). A cold launch or a
         // cross-section switch is still served by the UserDefaults restore above, which runs when
         // the target list mounts and loads.
         router.open(
-            key: selectionKey(collection: collection, accountID: accountID),
+            key: selectionKey(collection: collection, accountID: encodedID.uuidString),
             itemID: itemID
         )
         return true

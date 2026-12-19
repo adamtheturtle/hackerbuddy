@@ -63,6 +63,21 @@ private final class TemplateBrowserURLProtocol: URLProtocol {
 
 @MainActor
 struct TemplatesTests {
+    @Test func `template confirmation is scoped to the original backend and editable record`() throws {
+        let owner = Account(label: "Work", token: "original")
+        let other = Account(label: "Other", token: "other")
+        var rotated = owner
+        rotated.token = "replacement"
+        let record = TemplateRecord(interview: InterviewTemplate(id: 7, editorAccess: true))
+        let target = try #require(TemplateDeletion(record: record, account: owner))
+        #expect(target.isCurrent(record: record, account: owner, saved: [other, owner]))
+        #expect(!target.isCurrent(record: record, account: other, saved: [owner, other]))
+        #expect(!target.isCurrent(record: record, account: owner, saved: [rotated]))
+        #expect(!target.isCurrent(record: record, account: owner, saved: []))
+        let readOnly = TemplateRecord(interview: InterviewTemplate(id: 7, editorAccess: false))
+        #expect(!target.isCurrent(record: readOnly, account: owner, saved: [owner]))
+    }
+
     private func client(_ account: Account) -> HackerRankClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [TemplateBrowserURLProtocol.self]

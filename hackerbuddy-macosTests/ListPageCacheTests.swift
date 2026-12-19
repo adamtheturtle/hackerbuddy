@@ -62,3 +62,27 @@ extension PageCacheTests {
         #expect(await ListPageCache.cached([String].self, for: "questions.independent")?.items == ["questions"])
     }
 }
+
+extension PageCacheTests {
+    @Test func `page memory evicts old snapshots and rejects late disk reads`() {
+        var memory = PageMemory(capacity: 2)
+        for index in 0 ..< 1000 {
+            memory.store(index, for: String(index))
+        }
+        #expect(memory["997"] == nil)
+        #expect(memory["998"] as? Int == 998)
+        #expect(memory["999"] as? Int == 999)
+
+        let old = memory.beginRead(for: "old")
+        let other = memory.beginRead(for: "other")
+        memory.remove { $0 == "old" }
+        let fresh = memory.beginRead(for: "old")
+        let oldAccepted = memory.finishRead(old, for: "old")
+        #expect(!oldAccepted)
+        let freshAccepted = memory.finishRead(fresh, for: "old")
+        #expect(freshAccepted)
+        memory.store(1, for: "other")
+        let otherAccepted = memory.finishRead(other, for: "other")
+        #expect(!otherAccepted)
+    }
+}

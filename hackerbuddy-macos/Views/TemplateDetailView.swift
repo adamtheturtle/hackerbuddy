@@ -3,6 +3,7 @@
 //  hackerbuddy-macos
 //
 
+import BuddyAppKit
 import HackerRankKit
 import SwiftUI
 
@@ -16,7 +17,9 @@ struct TemplateDetailView: View {
     @State private var editQuestionsPresented = false
     @State private var settingsPresented = false
     @State private var sharingPresented = false
+    @Environment(AccountStore.self) private var store
     @State private var deletePresented = false
+    @State private var pendingDeletion: TemplateDeletion?
     @State private var deleted = false
 
     private var displayed: TemplateRecord {
@@ -97,16 +100,29 @@ struct TemplateDetailView: View {
                 TemplateSharingSheet(account: account, templateID: id) { changed() }
             }
         }
-        .confirmationDialog("Delete “\(displayed.title)”?", isPresented: $deletePresented, titleVisibility: .visible) {
-            Button("Delete Template", role: .destructive) { Task { await delete() } }
-        } message: { Text("The template will no longer be available for new interviews.") }
+        .confirmationDialog(
+            "Delete “\(pendingDeletion?.title ?? displayed.title)”?",
+            isPresented: $deletePresented, titleVisibility: .visible, presenting: pendingDeletion
+        ) { target in
+            Button("Delete Template", role: .destructive) { Task { await delete(target) } }
+        } message: { target in
+            Text("This removes the template from \(target.account.label) for future interviews.")
+        }
+        .onChange(of: deletePresented) {
+            if !deletePresented {
+                pendingDeletion = nil
+            }
+        }
         .windowToolbar(id: "templateDetail") {
             if displayed.kind == .interview, !deleted {
                 ToolbarItem(id: "templateActions", placement: .primaryAction) {
                     Menu("Template Actions", systemImage: "ellipsis.circle") {
                         Button("Template Settings…", systemImage: "slider.horizontal.3") { settingsPresented = true }
                         Button("Sharing…", systemImage: "person.badge.plus") { sharingPresented = true }
-                        Button("Delete Template…", systemImage: "trash", role: .destructive) { deletePresented = true }
+                        Button("Delete Template…", systemImage: "trash", role: .destructive) {
+                            pendingDeletion = TemplateDeletion(record: displayed, account: account)
+                            deletePresented = pendingDeletion != nil
+                        }
                     }
                     .disabled(isLoading || displayed.editorAccess != true || displayed.apiID.flatMap(Int.init) == nil)
                 }
@@ -182,13 +198,17 @@ struct TemplateDetailView: View {
         Task { await load() }
     }
 
-    private func delete() async {
-        guard let id = displayed.apiID.flatMap(Int.init), !isLoading else { return }
+    private func delete(_ target: TemplateDeletion) async {
+        guard !isLoading, !deleted else { return }
+        guard target.isCurrent(record: displayed, account: account, saved: store.accounts) else {
+            errorMessage = "The template or account changed. Reload before deleting."
+            return
+        }
 
         isLoading = true
         defer { isLoading = false }
         do {
-            _ = try await HackerRankClient(account: account).deleteInterviewTemplate(id: id)
+            _ = try await HackerRankClient(account: target.account).deleteInterviewTemplate(id: target.id)
             deleted = true
             onChanged()
         } catch { errorMessage = rankCoverageError(error) }

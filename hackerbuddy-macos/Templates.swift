@@ -189,3 +189,28 @@ enum TemplateLibrary {
         return detail.question
     }
 }
+
+/// The exact target confirmed by the user, independent of later list selection.
+struct TemplateDeletion {
+    let account: Account
+    let id: Int
+    let title: String
+
+    init?(record: TemplateRecord, account: Account) {
+        guard record.kind == .interview, record.editorAccess == true,
+              let id = record.apiID.flatMap(Int.init) else { return nil }
+
+        self.account = account
+        self.id = id
+        title = record.title
+    }
+
+    func isCurrent(record: TemplateRecord, account current: Account, saved: [Account]) -> Bool {
+        guard let target = Self(record: record, account: current),
+              target.id == id, target.title == title,
+              current.id == account.id, !current.pointsAtDifferentBackend(than: account),
+              let live = saved.first(where: { $0.id == account.id }) else { return false }
+
+        return !live.hasMalformedBaseURLOverride && !live.pointsAtDifferentBackend(than: account)
+    }
+}

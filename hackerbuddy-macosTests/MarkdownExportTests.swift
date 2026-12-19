@@ -89,12 +89,6 @@ struct MarkdownExportTests {
         #expect(html == "Useful prose")
     }
 
-    @Test func `suggested export filenames are path-safe`() {
-        #expect(FileExport.sanitizedSuggestedName("Team/Question: Report.md") == "Team-Question- Report.md")
-        #expect(FileExport.sanitizedSuggestedName("...") == "Export")
-        #expect(FileExport.sanitizedSuggestedName("  \n  ") == "Export")
-    }
-
     @Test func `the candidate document has a title and the candidate section`() throws {
         let json = #"""
         {"id":"c1","email":"ada@example.com","full_name":"Ada Lovelace","score":92.0,
@@ -290,5 +284,22 @@ struct MarkdownExportTests {
 
     @Test func `empty text answers omit the answer section`() {
         #expect(QuestionReportData.correctAnswerText(from: .text(""), options: []) == nil)
+    }
+}
+
+extension MarkdownExportTests {
+    @Test func `long exports fit a UTF8 file name and retain their extension`() {
+        for title in [String(repeating: "文", count: 180), String(repeating: "👨‍👧", count: 180)] {
+            let name = FileExport.sanitizedSuggestedName(title + ".csv")
+            #expect(name.hasSuffix(".csv"))
+            #expect(name.utf8.count <= 255)
+            #expect(title.hasPrefix(name.dropLast(4)))
+        }
+    }
+
+    @Test func `suggested export filenames are path-safe`() {
+        #expect(FileExport.sanitizedSuggestedName("Team/Question: Report.md") == "Team-Question- Report.md")
+        #expect(FileExport.sanitizedSuggestedName("...") == "Export")
+        #expect(FileExport.sanitizedSuggestedName("  \n  ") == "Export")
     }
 }

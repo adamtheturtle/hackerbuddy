@@ -28,7 +28,7 @@ enum ListPageCache {
         let totalCount: Int?
     }
 
-    private static var storage: [String: Any] = [:]
+    private static var memory = PageMemory()
 
     /// Stores a freshly loaded first page for `key`, replacing any previous entry, and persists
     /// it so the section survives a relaunch.
@@ -38,7 +38,7 @@ enum ListPageCache {
         totalCount: Int?,
         for key: String
     ) async {
-        storage[key] = Entry(items: items, cursor: cursor, totalCount: totalCount)
+        memory.store(Entry(items: items, cursor: cursor, totalCount: totalCount), for: key)
         await DiskPageCache.store(items: items, cursor: cursor, totalCount: totalCount, for: key)
     }
 
@@ -49,36 +49,93 @@ enum ListPageCache {
     static func cached<Item: Codable & Sendable>(_: [Item].Type, for key: String) async -> (
         items: [Item], cursor: String?, totalCount: Int?
     )? {
-        if let entry = storage[key] as? Entry<Item> {
+        if let entry = memory[key] as? Entry<Item> {
             return (entry.items, entry.cursor, entry.totalCount)
         }
 
-        guard let disk = await DiskPageCache.load([Item].self, for: key) else { return nil }
+        let ticket = memory.beginRead(for: key)
+        let disk = await DiskPageCache.load([Item].self, for: key)
+        guard memory.finishRead(ticket, for: key) else {
+            guard let newer = memory[key] as? Entry<Item> else { return nil }
 
-        storage[key] = Entry(items: disk.items, cursor: disk.cursor, totalCount: disk.totalCount)
+            return (newer.items, newer.cursor, newer.totalCount)
+        }
+        guard let disk else { return nil }
+
+        memory.store(Entry(items: disk.items, cursor: disk.cursor, totalCount: disk.totalCount), for: key)
         return (disk.items, disk.cursor, disk.totalCount)
     }
 
     /// Drops every cached page, in memory and on disk. Used when an account is re-keyed (#102)
     /// and by tests to stay isolated.
     static func clear() async {
-        storage.removeAll()
+        memory = PageMemory()
         await DiskPageCache.clear()
     }
 
     /// Drops one cached page in both tiers.
     static func remove(for key: String) async {
-        storage[key] = nil
+        memory.remove { $0 == key }
         await DiskPageCache.remove(for: key)
     }
 
     /// Drops cached pages for one account while preserving every other tenant's snapshots.
     static func clear(accountID: UUID) async {
-        storage = storage.filter { !cacheKey($0.key, belongsTo: accountID) }
+        memory.remove { cacheKey($0, belongsTo: accountID) }
         await DiskPageCache.clear(accountID: accountID)
     }
 
     nonisolated static func cacheKey(_ key: String, belongsTo accountID: UUID) -> Bool {
         key.split(separator: ".").last == Substring(accountID.uuidString)
+    }
+}
+
+/// First pages stay on disk when evicted. A clear or write invalidates any
+/// outstanding disk reads so they cannot repopulate a retired account.
+struct PageMemory {
+    private var entries: [String: Any] = [:]
+    private var order: [String] = []
+    private var reads: [String: UUID] = [:]
+    private let capacity: Int
+
+    init(capacity: Int = 64) {
+        self.capacity = max(1, capacity)
+    }
+
+    subscript(key: String) -> Any? {
+        entries[key]
+    }
+
+    mutating func store(_ entry: Any, for key: String) {
+        reads[key] = nil
+        order.removeAll { $0 == key }
+        if order.count == capacity {
+            entries[order.removeFirst()] = nil
+        }
+        order.append(key)
+        entries[key] = entry
+    }
+
+    mutating func remove(where matches: (String) -> Bool) {
+        entries = entries.filter { !matches($0.key) }
+        order.removeAll(where: matches)
+        reads = reads.filter { !matches($0.key) }
+    }
+
+    mutating func beginRead(for key: String) -> UUID {
+        if let existing = reads[key] {
+            return existing
+        }
+
+        let ticket = UUID()
+        reads[key] = ticket
+        return ticket
+    }
+
+    mutating func finishRead(_ ticket: UUID, for key: String) -> Bool {
+        guard reads[key] == ticket else { return false }
+
+        reads[key] = nil
+        return true
     }
 }

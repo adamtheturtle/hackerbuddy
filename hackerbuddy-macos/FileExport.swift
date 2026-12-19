@@ -64,7 +64,6 @@ enum FileExport {
     nonisolated static func sanitizedSuggestedName(_ name: String) -> String {
         let cleaned = name
             .trimmingCharacters(in: .whitespacesAndNewlines)
-            .prefix(160)
             .map { character -> Character in
                 if character == "/" || character == ":" ||
                     character.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
@@ -75,6 +74,20 @@ enum FileExport {
         let result = String(cleaned).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !result.isEmpty, result.contains(where: { $0 != "." }) else { return "Export" }
 
-        return result
+        // Keep the extension and never split a grapheme or exceed the file system's
+        // byte limit, even for titles made entirely of multi-byte characters.
+        let suffix = result.lastIndex(of: ".").map { String(result[result.index(after: $0)...]) } ?? ""
+        let ending = !suffix.isEmpty && suffix.utf8.count <= 16 ? "." + suffix : ""
+        let stem = result.dropLast(ending.count)
+        var prefix = ""
+        var remaining = 255 - ending.utf8.count
+        for character in stem.prefix(160 - ending.count) {
+            let bytes = character.utf8.count
+            guard bytes <= remaining else { break }
+
+            prefix.append(character)
+            remaining -= bytes
+        }
+        return (prefix.contains { $0 != "." } ? prefix : "Export") + ending
     }
 }
