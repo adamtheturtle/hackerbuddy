@@ -25,7 +25,7 @@ struct InspectorHeader: View {
     var editRequest = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 10) {
             if let onRename {
                 CommandEditableTitle(title: title, isEditable: true, editRequest: editRequest, onCommit: onRename)
             } else {
@@ -46,9 +46,9 @@ struct InspectorHeader: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 2)
+        .padding(.vertical, 6)
         .listRowBackground(Color.clear)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -209,4 +209,38 @@ extension TestCandidate {
     }
     .formStyle(.grouped)
     .frame(width: 420, height: 260)
+}
+
+/// Keep timing and scoring readable even in a narrow split view.
+struct TestOverview: View {
+    let test: Test
+
+    var body: some View {
+        HFlow(spacing: 18) {
+            if let duration = test.duration {
+                metric("Duration", value: "\(duration) min", icon: "clock")
+            }
+            if let questions = test.questions {
+                metric("Questions", value: String(questions.count), icon: "list.number")
+            }
+            if let cutoff = test.cutoffScore {
+                metric("Cutoff score", value: String(cutoff), icon: "target")
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func metric(_ label: String, value: String, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(label, systemImage: icon)
+                .font(.caption.weight(.medium))
+            Text(value)
+                .font(.title3.weight(.semibold).monospacedDigit())
+                .textSelection(.enabled)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(label), \(value)"))
+        .accessibilityAddTraits(.isStaticText)
+    }
 }
