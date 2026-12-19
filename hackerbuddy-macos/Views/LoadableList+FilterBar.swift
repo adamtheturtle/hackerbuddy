@@ -55,12 +55,19 @@ extension LoadableList {
 
     @ViewBuilder var filterBar: some View {
         if showsFilterBar {
-            FlowLayout(spacing: 8, lineSpacing: 8) {
+            FilterStrip(
+                hasMore: facets.count + (filterDate == nil ? 0 : 1) > 2,
+                more: Text("More filters"),
+                fewer: Text("Fewer filters")
+            ) { expanded in
                 ForEach(facets) { facet in
-                    facetChip(facet)
+                    if expanded || facets.prefix(2).contains(where: { $0.id == facet.id })
+                        || selectedFacets[facet.id]?.isEmpty == false {
+                        facetChip(facet)
+                    }
                 }
 
-                if filterDate != nil {
+                if filterDate != nil, expanded || facets.count < 2 || dateRange != nil {
                     FilterChipMenu(
                         title: dateFilterLabel,
                         icon: "calendar",
@@ -79,11 +86,12 @@ extension LoadableList {
                         isNamingSearch = true
                     } label: {
                         Label("Save…", systemImage: "bookmark")
-                            .labelStyle(.titleAndIcon)
+                            .labelStyle(.iconOnly)
                     }
                     .linkButtonStyle()
                     .controlSize(.small)
-                    .help("Save the current filters as a search you can re-apply")
+                    .help("Save the current filters as a search")
+                    .accessibilityLabel("Save search")
                 }
 
                 if hasActiveFilters {
@@ -91,7 +99,7 @@ extension LoadableList {
                         clearAllFilters()
                     } label: {
                         Label("Reset", systemImage: "arrow.counterclockwise")
-                            .labelStyle(.titleAndIcon)
+                            .labelStyle(.iconOnly)
                     }
                     .buttonStyle(.borderless)
                     .controlSize(.small)

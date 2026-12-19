@@ -110,9 +110,6 @@ struct SettingsView: View {
                         Text(option.label).tag(option)
                     }
                 }
-            } footer: {
-                Text("Choose whether HackerBuddy appears in the Dock, the Menu Bar, or both. " +
-                    "Menu Bar only hides the Dock icon for a lightweight, always-available app.")
             }
 
             CredentialSyncSettings()
@@ -121,8 +118,6 @@ struct SettingsView: View {
 
             Section {
                 Toggle("Launch at login", isOn: launchAtLoginBinding)
-            } footer: {
-                Text("Open HackerBuddy automatically when you log in to your Mac.")
             }
 
             Section {
@@ -133,15 +128,13 @@ struct SettingsView: View {
                     step: GeneralSettings.refreshStep
                 )
             } footer: {
-                Text("Periodically reload the list you're viewing. Off by default; refreshes only " +
-                    "while you're on a list (not inside an item) and haven't scrolled past the first page.")
+                Text("Refresh pauses in detail views and beyond the first page.")
             }
 
             Section {
                 Toggle("Require Touch ID to reveal a token", isOn: biometricRevealBinding)
             } footer: {
-                Text("When on, revealing an account's token in the editor asks for Touch ID first. " +
-                    "Turning this off asks for Touch ID too, so it can't be disabled at an unlocked Mac.")
+                Text("Turning this off also requires Touch ID.")
             }
         }
         .formStyle(.grouped)
@@ -154,12 +147,8 @@ struct SettingsView: View {
     private var mcpTab: some View {
         Form {
             Section {
-                Text("The Model Context Protocol (MCP) lets AI assistants like Claude read your " +
-                    "HackerRank data (your tests, candidates, questions, and interviews) so you " +
-                    "can ask them about it in plain language.")
+                Text("MCP lets connected AI assistants read your HackerRank data.")
                     .foregroundStyle(.secondary)
-            } header: {
-                Text("What it does")
             }
 
             Section {

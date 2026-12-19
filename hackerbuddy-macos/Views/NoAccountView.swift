@@ -36,9 +36,7 @@ struct NoAccountView: View {
             ContentUnavailableView {
                 Label("Welcome to HackerBuddy", systemImage: "doc.text.magnifyingglass")
             } description: {
-                Text("HackerBuddy connects to HackerRank for Work with a personal access token, " +
-                    "then keeps your tests, candidates, questions, and interviews a click away. " +
-                    "Add an account to get started, or explore the demo first.")
+                Text("Connect with a HackerRank for Work token or explore the demo.")
             } actions: {
                 SettingsLink {
                     Text("Add Account…")

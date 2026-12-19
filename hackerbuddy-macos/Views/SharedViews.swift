@@ -153,7 +153,7 @@ extension View {
     }
 
     func listRowTitleStyle(fullText: String) -> some View {
-        font(.callout.weight(.medium))
+        font(.callout.weight(.semibold))
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
             .truncationMode(.tail).help(fullText).accessibilityLabel(fullText)

@@ -22,11 +22,7 @@ extension SettingsView {
                 }
 
                 Toggle("Open links in the background", isOn: $openLinksInBackground)
-            } header: {
-                Text("Links")
-            } footer: {
-                Text("HackerRank web links (reports, the site) open in this browser. " +
-                    "“In the background” opens them without bringing the browser to the front.")
+                    .help("Keep HackerBuddy in front when opening a link.")
             }
         }
         .formStyle(.grouped)
