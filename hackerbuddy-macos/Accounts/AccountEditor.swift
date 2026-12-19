@@ -201,7 +201,10 @@ struct AccountEditor: View {
                 GetTokenLink().font(.callout)
             }
 
-            DisclosureGroup(isExpanded: $connectionExpanded) {
+            DisclosureGroup(isExpanded: Binding(
+                get: { connectionExpanded },
+                set: { connectionExpanded = $0 }
+            )) {
                 connectionFields
             } label: {
                 Label("Provisioning and regional server", systemImage: "network")
