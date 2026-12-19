@@ -361,7 +361,6 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
             CompactStateView(
                 title: "Loading \(title)",
                 systemImage: "arrow.triangle.2.circlepath",
-                message: "Getting the latest data for the current account.",
                 isLoading: true
             )
 
@@ -401,8 +400,7 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
         } else {
             CompactStateView(
                 title: emptyMessage,
-                systemImage: "tray",
-                message: "There is nothing to show for this account yet."
+                systemImage: "tray"
             )
         }
     }

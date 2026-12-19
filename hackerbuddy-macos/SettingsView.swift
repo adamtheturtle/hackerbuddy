@@ -147,12 +147,9 @@ struct SettingsView: View {
     private var mcpTab: some View {
         Form {
             Section {
-                Text("MCP lets connected AI assistants read your HackerRank data.")
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
                 Toggle("Enable the MCP server", isOn: mcpServerEnabledBinding)
+            } footer: {
+                Text("MCP lets connected AI assistants read your HackerRank data.")
             }
 
             if mcpServerEnabled {
