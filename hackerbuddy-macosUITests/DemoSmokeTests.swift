@@ -60,7 +60,7 @@ final class DemoSmokeTests: XCTestCase {
                 shot.lifetime = .keepAlways
                 add(shot)
                 let search = app.searchFields.firstMatch
-                if search.exists { XCTAssertEqual(search.value as? String, "zzzznorecords") }
+                XCTAssertTrue(search.exists); if search.exists { XCTAssertEqual(search.value as? String, "zzzznorecords") }
                 app.typeKey("k", modifierFlags: [.command,.shift])
                 Thread.sleep(forTimeInterval: 1)
             }
