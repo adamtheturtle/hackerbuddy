@@ -239,6 +239,8 @@ struct TestOverview: View {
                 .textSelection(.enabled)
         }
         .fixedSize()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(label), \(value)"))
+        .accessibilityAddTraits(.isStaticText)
     }
 }
