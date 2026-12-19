@@ -72,6 +72,7 @@ struct AccountsSettingsView: View {
                     .tag(account.id)
             }
         }
+        .accessibilityLabel("Accounts")
         .overlay {
             if store.accounts.isEmpty {
                 if recovery.issue != nil {

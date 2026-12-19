@@ -464,6 +464,7 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
                 // Threshold is a generous prefetch lead so rows appear before the end, no stall (#87).
                 .onReachEnd(threshold: 32) { Task { await loadMore() } }
                 .scrollToRow(id: scrollTarget) { scrollTarget = nil }
+                .accessibilityLabel(Text(title))
                 .onCopyCommand(perform: copySelectionProviders)
                 // A floating pill at the bottom of the list while the next page loads, so it's
                 // clear more rows are on the way when scrolling to the end (rather than the list
