@@ -160,8 +160,8 @@ extension View {
     }
 
     func listRowMetadataStyle() -> some View {
-        font(.caption)
-            .foregroundStyle(.secondary)
+        font(.caption.weight(.medium))
+            .foregroundStyle(.primary)
             .lineLimit(1)
             .truncationMode(.tail)
     }

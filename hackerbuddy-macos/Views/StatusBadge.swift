@@ -21,7 +21,7 @@ struct StatusBadge: View {
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(.caption2.weight(.semibold))
+                .font(.caption.weight(.semibold))
         }
         .lineLimit(1)
         // Never give up width to a neighbouring text column (rows give their title
@@ -31,7 +31,7 @@ struct StatusBadge: View {
         .padding(.leading, 7)
         .padding(.trailing, 8)
         .padding(.vertical, 3)
-        .background(tint.opacity(0.15), in: Capsule())
+        .background(tint.opacity(0.10), in: Capsule())
         .foregroundStyle(.primary)
         .accessibilityElement(children: .combine)
     }
