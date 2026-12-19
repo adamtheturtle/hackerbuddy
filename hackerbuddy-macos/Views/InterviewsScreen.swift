@@ -51,7 +51,7 @@ struct InterviewsScreen: View {
                                                           operationID: "api_list_all_interviews",
                                                           query: query, cursor: cursor)
                 },
-                searchableText: { "\($0.title ?? "") \($0.status)" },
+                searchableText: { "\($0.id) \($0.title ?? "") \($0.status)" },
                 sortOptions: [
                     SortOption("Date Created", systemImage: "calendar", kind: .date,
                                isMissing: { DisplayFormat.parseDate($0.createdAt) == nil }, by: {
@@ -223,7 +223,7 @@ struct InterviewsScreen: View {
             title: "Interviews",
             emptyMessage: "No interviews",
             loadPage: loadMergedInterviews,
-            searchableText: { "\($0.item.title ?? "") \($0.item.status) \($0.account.label)" },
+            searchableText: { "\($0.item.id) \($0.item.title ?? "") \($0.item.status) \($0.account.label)" },
             sortOptions: [
                 SortOption("Date Created", systemImage: "calendar", kind: .date,
                            isMissing: { DisplayFormat.parseDate($0.item.createdAt) == nil }, by: {
@@ -320,7 +320,7 @@ struct InterviewRow: View {
         title: "Interviews",
         emptyMessage: "No interviews",
         loadPage: { _ in Page(items: interviews, next: nil) },
-        searchableText: { "\($0.title ?? "") \($0.status)" },
+        searchableText: { "\($0.id) \($0.title ?? "") \($0.status)" },
         restorationKey: "preview.interviews",
         filterDate: { DisplayFormat.parseDate($0.createdAt) },
         dateFilterLabel: "Created",

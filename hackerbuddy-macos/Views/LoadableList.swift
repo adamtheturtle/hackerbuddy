@@ -204,6 +204,7 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
     /// Internal (not private) so the `visibleItems`/`selectedItems` extension in
     /// `LoadableList+Items.swift` can read the live query/filter/sort/selection state, per the
     /// repo's split-file rule.
+    @FocusState private var searchFocused: Bool
     @State var query = ""
     /// The selected date-range filter (one of `NamedDateRange.options`), or `nil` for no
     /// date constraint.
@@ -248,10 +249,12 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
     @State var isNamingSearch = false
     @State var newSearchName = ""
     @State var commandOwner = UUID()
+    @State private var hasVisibleRows = false
 
     var body: some View {
         HSplitView {
             listColumn
+                .onPreferenceChange(HasVisibleRows.self) { hasVisibleRows = $0 }
                 .frame(minWidth: 300, idealWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(nsColor: .textBackgroundColor))
             if !detailPaneHidden {
@@ -277,6 +280,8 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
             // column, where no sidebar location is in scope. `.sidebar` placement can't be
             // realized here and logs a `sidebarPocket` "Invalid Configuration" fault (#77).
             .searchable(text: $query, placement: .automatic, prompt: "Search \(title)")
+            .searchFocused($searchFocused)
+            .focusedSceneValue(\.focusListSearch, $searchFocused)
             // A customizable toolbar (#101): only the primary actions show by default; the rest
             // are available via "Customize Toolbar…". Built in `LoadableList+Toolbar`.
             .windowToolbar(id: "list") { customToolbar }
@@ -332,6 +337,9 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
 
     private var listChangeObservers: some View {
         listPersistenceObservers
+            // Editing a search with no selection changes the reset command's enabled
+            // state without changing selectedItems.
+            .onChange(of: hasActiveFilters) { registerListCommands() }
             .onChange(of: clientFilterToken) {
                 reconcileSelectionWithVisibleItems()
             }
@@ -347,12 +355,6 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
             // same-section favourite/Open-by-URL never changes `restorationKey`, so nothing
             // else re-reads the persisted selection.
             .onChange(of: deepLinkRouter.request) { Task { await consumeDeepLinkIfMatching() } }
-    }
-
-    /// Where the free-scroll anchor is remembered (#19), or `nil` when persistence is off.
-    /// Internal so the loading extension's restoration can read it.
-    var scrollDefaultsKey: String? {
-        restorationKey.map { "scroll.\($0)" }
     }
 
     @ViewBuilder private var content: some View {
@@ -404,8 +406,18 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
             )
         }
     }
+}
 
-    @ViewBuilder private var loadedList: some View {
+private struct HasVisibleRows: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+private extension LoadableList {
+    @ViewBuilder var loadedList: some View {
         let visible = visibleItems
         VStack(spacing: 0) {
             // PadBuddy-style filter bar (#55/#25/#19): a saved-search recall row above the
@@ -484,6 +496,7 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .preference(key: HasVisibleRows.self, value: !visible.isEmpty)
         // Anchor the facet bar + list to the top of the column (matters for the filtered-empty
         // state, whose placeholder would otherwise float in the vertical centre) (#111).
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -511,9 +524,19 @@ private extension LoadableList {
         NavigationStack {
             if let detailItem {
                 detail(detailItem)
-            } else {
+            } else if hasVisibleRows {
                 DetailSelectionPlaceholder(collectionTitle: title)
+            } else {
+                Color.clear
             }
         }
+    }
+}
+
+extension LoadableList {
+    /// Where the free-scroll anchor is remembered (#19), or `nil` when persistence is off.
+    /// Internal so the loading extension's restoration can read it.
+    var scrollDefaultsKey: String? {
+        restorationKey.map { "scroll.\($0)" }
     }
 }
