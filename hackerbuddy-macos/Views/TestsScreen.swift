@@ -40,7 +40,9 @@ struct TestsScreen: View {
                     query: requestQuery,
                     cursor: cursor
                 ) },
-                searchableText: { "\($0.name) \($0.tags?.joined(separator: " ") ?? "") \($0.metadataSearchText)" },
+                searchableText: {
+                    "\($0.id) \($0.name) \($0.tags?.joined(separator: " ") ?? "") \($0.metadataSearchText)"
+                },
                 sortOptions: [
                     SortOption("Name", systemImage: "textformat", kind: .text) {
                         $0.name.localizedStandardCompare($1.name) == .orderedAscending
@@ -193,7 +195,10 @@ struct TestsScreen: View {
             title: "Tests",
             emptyMessage: "No tests",
             loadPage: loadMergedTests,
-            searchableText: { "\($0.item.name) \($0.account.label) \($0.item.metadataSearchText)" },
+            searchableText: {
+                "\($0.item.id) \($0.item.name) \($0.item.tags?.joined(separator: " ") ?? "")"
+                    + " \($0.account.label) \($0.item.metadataSearchText)"
+            },
             sortOptions: [
                 SortOption("Name", systemImage: "textformat", kind: .text) {
                     $0.item.name.localizedStandardCompare($1.item.name) == .orderedAscending
