@@ -36,7 +36,11 @@ struct AccountsSettingsView: View {
         // Land on the active account when the pane opens, as PadBuddy does.
         .onAppear {
             if selectedID == nil, !addingNew {
-                selectedID = store.currentAccountID ?? store.accounts.first?.id
+                if store.accounts.isEmpty, recovery.issue == nil {
+                    addingNew = true
+                } else {
+                    selectedID = store.currentAccountID ?? store.accounts.first?.id
+                }
             }
         }
         .alert("Remove Account?", isPresented: removalAlertPresented) {

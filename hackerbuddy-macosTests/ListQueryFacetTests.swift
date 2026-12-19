@@ -33,8 +33,7 @@ struct ListQueryFacetTests {
     private let langFacet = ListFacet<Row>("lang", "Language", values: { $0.langs })
 
     private func matching(_ selected: [String: Set<String>]) -> [String] {
-        rows
-            .filter { ListQuery.matchesFacets($0, facets: [stateFacet, langFacet], selected: selected) }
+        ListQuery.matchingFacets(rows, facets: [stateFacet, langFacet], selected: selected)
             .map(\.state)
     }
 
@@ -49,21 +48,13 @@ struct ListQueryFacetTests {
 
     @Test func `a multi-valued facet matches when any value is chosen (OR within a facet)`() {
         // Row 1 has Python, row 3 has Swift; row 2 (Go only) is excluded.
-        let kept = rows.filter {
-            ListQuery.matchesFacets($0, facets: [langFacet], selected: ["lang": ["Python", "Swift"]])
-        }
+        let kept = ListQuery.matchingFacets(rows, facets: [langFacet], selected: ["lang": ["Python", "Swift"]])
         #expect(kept.count == 2)
     }
 
     @Test func `two facets must both be satisfied (AND across facets)`() {
         // Active AND Go → only row 1.
-        let kept = rows.filter {
-            ListQuery.matchesFacets(
-                $0,
-                facets: [stateFacet, langFacet],
-                selected: ["state": ["Active"], "lang": ["Go"]]
-            )
-        }
+        let kept = matching(["state": ["Active"], "lang": ["Go"]])
         #expect(kept.count == 1)
     }
 
@@ -87,20 +78,29 @@ struct ListQueryFacetTests {
     @Test func `facet matching uses the same case-insensitive semantics as its options`() {
         let lowercase = Row(state: " active\t", langs: [" PYTHON "])
 
-        #expect(
-            ListQuery.matchesFacets(
-                lowercase,
-                facets: [stateFacet, langFacet],
-                selected: ["state": ["Active"], "lang": ["Python"]]
-            )
+        let kept = ListQuery.matchingFacets(
+            [lowercase], facets: [stateFacet, langFacet],
+            selected: ["state": ["Active"], "lang": ["Python"]]
         )
-        #expect(
-            !ListQuery.matchesFacets(
-                lowercase,
-                facets: [stateFacet],
-                selected: ["state": ["Closed"]]
-            )
+        #expect(kept.count == 1)
+        #expect(ListQuery.matchingFacets([lowercase], facets: [stateFacet], selected: ["state": ["Closed"]]).isEmpty)
+    }
+
+    @Test func `large lists skip inactive facets and short circuit excluded rows`() {
+        var reads = 0
+        let languages = ListFacet<Row>("lang", "Language", values: { row in
+            reads += 1
+            return row.langs
+        })
+        let many = Array(repeating: rows, count: 2000).flatMap(\.self)
+        let facets = [stateFacet, languages]
+        #expect(ListQuery.matchingFacets(many, facets: facets, selected: ["lang": []]).count == 6000)
+        #expect(reads == 0)
+        let matches = ListQuery.matchingFacets(
+            many, facets: facets, selected: ["state": ["Closed"], "lang": ["go"]]
         )
+        #expect(matches.count == 2000)
+        #expect(reads == 2000)
     }
 
     @Test func `a selection round-trips through persistence and empty sets are dropped`() throws {

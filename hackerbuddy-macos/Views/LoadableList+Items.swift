@@ -48,11 +48,11 @@ extension LoadableList {
         // resolved server-side (#104): the loaded rows are already the server's matches, so don't
         // re-apply the local text filter (which could hide a match the server made on a field the
         // row's `searchableText` doesn't include).
-        let base = ListQuery.filtered(
+        let matches = ListQuery.filtered(
             items, query: isServerSearching ? "" : query, searchableText: searchableText,
             date: appliesDateFilterLocally ? filterDate : nil, dateRange: dateRange, now: dateFilterNow
         )
-        .filter { ListQuery.matchesFacets($0, facets: facets, selected: selectedFacets) }
+        let base = ListQuery.matchingFacets(matches, facets: facets, selected: selectedFacets)
         guard let option = sortOptions.first(where: { $0.id == sortSelection }) else { return base }
 
         // Reversing swaps the comparator's arguments rather than negating it, so equal
