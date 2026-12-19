@@ -267,6 +267,7 @@ struct AppCommands: Commands {
     let palette: PaletteModel
     let openLink: OpenLinkModel
     let commandContext: AppCommandContext
+    let accounts: AccountStore
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
@@ -330,6 +331,16 @@ struct AppCommands: Commands {
 
             Divider()
 
+            if accounts.accounts.count > 1 {
+                Menu("Switch Account") {
+                    ForEach(Array(accounts.accounts.enumerated()), id: \.element.id) { index, account in
+                        Button(account.label) { accounts.selectAccount(account.id) }
+                            .keyboardShortcut(index < 9 ? KeyboardShortcut(
+                                KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option]
+                            ) : nil)
+                    }
+                }
+            }
             // The account activity feed now lives in its own window, not Settings (#115).
             Button("Account Activity") { openWindow(id: WindowID.activity) }
 

@@ -48,6 +48,7 @@ Demo launch variables now use the `HACKERBUDDY_` prefix.
 | Shortcut | Action |
 | -------- | ------ |
 | ⌘1 / ⌘2 / ⌘3 | Jump to Tests / Questions / Interviews |
+| ⌥⌘1 through ⌥⌘9 | Switch between saved accounts in Go → Switch Account menu order |
 | ⌘K | Open the command palette |
 | ⌘R | Refresh the current list |
 | ⇧⌘K | Reset search and filters in the active list |

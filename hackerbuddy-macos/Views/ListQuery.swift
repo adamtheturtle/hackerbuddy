@@ -33,24 +33,25 @@ enum ListQuery {
         return result
     }
 
-    /// Whether `item` satisfies the active facet selection (#55): for every facet with a
-    /// non-empty chosen set, at least one of the item's values for that facet must be chosen
-    /// (AND across facets, OR within a facet). Facets with no selection impose no constraint.
-    static func matchesFacets<Item>(
-        _ item: Item,
+    /// Prepare each active set once per query. Keep the original array when no facet is active.
+    static func matchingFacets<Item>(
+        _ items: [Item],
         facets: [ListFacet<Item>],
         selected: [String: Set<String>]
-    ) -> Bool {
-        for facet in facets {
-            guard let chosen = selected[facet.id], !chosen.isEmpty else { continue }
+    ) -> [Item] {
+        guard !selected.isEmpty else { return items }
 
-            let normalizedChosen = Set(chosen.map(normalizedFacetValue))
-            let normalizedValues = Set(facet.values(item).map(normalizedFacetValue))
-            if normalizedValues.isDisjoint(with: normalizedChosen) {
-                return false
+        let predicates = facets.compactMap { facet -> ((Item) -> Bool)? in
+            guard let chosen = selected[facet.id], !chosen.isEmpty else { return nil }
+
+            let targets = Set(chosen.map(normalizedFacetValue))
+            return { item in
+                facet.values(item).contains { targets.contains(normalizedFacetValue($0)) }
             }
         }
-        return true
+        guard !predicates.isEmpty else { return items }
+
+        return items.filter { item in predicates.allSatisfy { $0(item) } }
     }
 
     /// The distinct, non-empty values present for `facet` across `items`, sorted for display —

@@ -27,10 +27,9 @@ struct NoAccountView: View {
                         "backup. Account changes are blocked to protect the original payload.")
                 }
             } actions: {
-                SettingsLink {
-                    Text("Open Account Settings")
-                }
-                .buttonStyle(.borderedProminent)
+                AccountSettingsButton(title: "Open Account Settings")
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
             }
         } else if store.accounts.isEmpty {
             ContentUnavailableView {
@@ -38,10 +37,9 @@ struct NoAccountView: View {
             } description: {
                 Text("Connect with a HackerRank for Work token or explore the demo.")
             } actions: {
-                SettingsLink {
-                    Text("Add Account…")
-                }
-                .buttonStyle(.borderedProminent)
+                AccountSettingsButton(title: "Add Account…")
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
 
                 Button("Add Demo Account") { store.add(.demo) }
 
@@ -53,11 +51,23 @@ struct NoAccountView: View {
             } description: {
                 Text("Choose one of your saved accounts in Settings.")
             } actions: {
-                SettingsLink {
-                    Text("Open Settings")
-                }
-                .buttonStyle(.borderedProminent)
+                AccountSettingsButton(title: "Open Settings")
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
             }
+        }
+    }
+}
+
+struct AccountSettingsButton: View {
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(SettingsTab.defaultsKey) private var selectedTab: SettingsTab = .general
+    let title: LocalizedStringKey
+
+    var body: some View {
+        Button(title) {
+            selectedTab = .accounts
+            openSettings()
         }
     }
 }

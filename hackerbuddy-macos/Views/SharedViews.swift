@@ -308,7 +308,7 @@ struct UnauthorizedBanner: View {
             Text("This account's token was rejected. Update it in Settings.")
                 .font(.callout)
             Spacer()
-            SettingsLink { Text("Open Settings") }
+            AccountSettingsButton(title: "Open Settings")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

@@ -131,7 +131,7 @@ struct HackerBuddyApp: App {
             }
         }
         .commands {
-            AppCommands(palette: palette, openLink: openLink, commandContext: commandContext)
+            AppCommands(palette: palette, openLink: openLink, commandContext: commandContext, accounts: accountStore)
             #if canImport(Sparkle)
                 UpdateCommands()
             #endif
