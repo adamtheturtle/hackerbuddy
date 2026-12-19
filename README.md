@@ -17,7 +17,14 @@ Demo launch variables now use the `HACKERBUDDY_` prefix.
 
 - macOS 15 or later.
 - A HackerRank for Work personal access token (added in Settings).
-  Tokens are stored in the login Keychain and never leave your machine except to call the HackerRank API.
+  HackerBuddy stores tokens in the login Keychain by default.
+  To share accounts between your Macs, turn on **Sync accounts with iCloud Keychain** in **Settings → General** on each Mac.
+  This includes personal access tokens, SCIM tokens, server addresses and profile details.
+  Only enable it if your organization permits credential sync.
+  HackerBuddy checks on launch, after account changes and when you select **Sync Now**.
+  Account removals propagate while sync is enabled.
+  Turning sync off keeps existing copies.
+  HackerBuddy excludes demo accounts from sync.
 
 ## Features
 

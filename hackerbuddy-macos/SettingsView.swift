@@ -115,6 +115,8 @@ struct SettingsView: View {
                     "Menu Bar only hides the Dock icon for a lightweight, always-available app.")
             }
 
+            CredentialSyncSettings()
+
             interviewUpdatesSection
 
             Section {

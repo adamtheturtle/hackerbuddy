@@ -1,0 +1,187 @@
+//
+//  CredentialMerge.swift
+//  hackerbuddy-macos
+//
+
+import CryptoKit
+import Foundation
+
+/// Each synchronizable Keychain item holds one account or an explicit removal.
+/// A missing, unavailable or undecodable item never means "remove this account".
+nonisolated enum CredentialRecord: Codable, Equatable {
+    case saved(Account)
+    case removed
+}
+
+nonisolated enum CredentialSyncError: Error {
+    case unavailable
+    case invalid
+    case conflict
+    case pending
+}
+
+nonisolated struct CredentialReceipt: Codable, Equatable {
+    let localID: UUID
+    let digest: Data
+
+    init(_ account: Account) throws {
+        localID = account.id
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        digest = try Data(SHA256.hash(data: encoder.encode(account)))
+    }
+}
+
+private extension Account {
+    nonisolated func identified(by key: UUID) -> Account {
+        Account(label: label, token: token, baseURLOverride: baseURLOverride, userEmail: userEmail,
+                iconSymbol: iconSymbol, tintHex: tintHex, scimToken: scimToken, id: key)
+    }
+
+    nonisolated func validateForSync() throws {
+        guard !isMock, !hasMalformedBaseURLOverride,
+              !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              token.utf8.count <= 16384, (scimToken?.utf8.count ?? 0) <= 16384,
+              !token.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
+              scimToken?.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) != true
+        else { throw CredentialSyncError.invalid }
+    }
+}
+
+/// A three-way merge. Only a successful local save can advance the local receipt.
+/// Conflicting edits on two Macs must not silently replace a working credential.
+nonisolated struct CredentialMerge: Sendable {
+    private(set) var accounts: [Account]
+    private(set) var writes: [UUID: CredentialRecord] = [:]
+    private(set) var receipts: [UUID: CredentialReceipt]
+    private(set) var completedRemovals: Set<UUID> = []
+
+    init(
+        local: [Account],
+        remote: [UUID: CredentialRecord],
+        previous: [UUID: CredentialReceipt],
+        removals: Set<UUID>
+    ) throws {
+        guard local.count <= 256, remote.count <= 1024,
+              Set(local.map(\.id)).count == local.count,
+              Set(previous.values.map(\.localID)).count == previous.count
+        else { throw CredentialSyncError.invalid }
+
+        accounts = local
+        receipts = previous
+        var claimed = Set<UUID>()
+        for key in remote.keys.sorted(by: { $0.uuidString < $1.uuidString }) {
+            guard let record = remote[key] else { continue }
+
+            let localID = try resolve(key, record: record, local: local)
+            guard claimed.insert(localID).inserted else { throw CredentialSyncError.conflict }
+
+            let current = local.first { $0.id == localID }
+            if current?.isMock == true {
+                throw CredentialSyncError.conflict
+            }
+            try reconcile(key, record: record, localID: localID, current: current, removing: removals.contains(localID))
+        }
+        for account in local where !account.isMock && !claimed.contains(account.id) {
+            guard !previous.values.contains(where: { $0.localID == account.id }),
+                  remote[account.id] == nil else { throw CredentialSyncError.pending }
+
+            try publish(account, key: account.id)
+        }
+        for id in removals.subtracting(claimed) {
+            guard !previous.values.contains(where: { $0.localID == id }) else { throw CredentialSyncError.pending }
+
+            completedRemovals.insert(id)
+        }
+        try validateResult()
+    }
+
+    private func resolve(_ key: UUID, record: CredentialRecord, local: [Account]) throws -> UUID {
+        if case let .saved(account) = record {
+            guard account.id == key else { throw CredentialSyncError.invalid }
+
+            try account.validateForSync()
+            if let linked = receipts[key] {
+                return linked.localID
+            }
+            // The same account may have been set up independently on both Macs.
+            if let match = local.first(where: { !$0.pointsAtDifferentBackend(than: account) }) {
+                return match.id
+            }
+        }
+        return receipts[key]?.localID ?? key
+    }
+
+    private mutating func reconcile(
+        _ key: UUID, record: CredentialRecord, localID: UUID, current: Account?, removing: Bool
+    ) throws {
+        let prior = receipts[key]
+        switch record {
+        case .removed:
+            if let current {
+                guard try CredentialReceipt(current) == prior else { throw CredentialSyncError.conflict }
+
+                accounts.removeAll { $0.id == localID }
+            } else {
+                receipts[key] = nil
+                completedRemovals.insert(localID)
+            }
+
+        case let .saved(account):
+            let incoming = account.identified(by: localID)
+            if let current {
+                try mergeExisting(current, incoming: incoming, key: key)
+            } else if removing {
+                guard try CredentialReceipt(incoming) == prior else { throw CredentialSyncError.conflict }
+
+                writes[key] = .removed
+                receipts[key] = nil
+                completedRemovals.insert(localID)
+            } else {
+                accounts.append(incoming)
+            }
+        }
+    }
+
+    private mutating func mergeExisting(_ current: Account, incoming: Account, key: UUID) throws {
+        let local = try CredentialReceipt(current)
+        let cloud = try CredentialReceipt(incoming)
+        // Never redirect an existing credential to a different endpoint during sync.
+        if current.serverIdentity != incoming.serverIdentity,
+           current.token == incoming.token || (current.scimToken != nil && current.scimToken == incoming.scimToken) {
+            throw CredentialSyncError.conflict
+        }
+        if local == cloud {
+            receipts[key] = local
+        } else if receipts[key] == cloud {
+            try publish(current, key: key)
+        } else if receipts[key] == local {
+            guard let index = accounts.firstIndex(where: { $0.id == current.id }) else {
+                throw CredentialSyncError.invalid
+            }
+
+            accounts[index] = incoming
+        } else {
+            throw CredentialSyncError.conflict
+        }
+    }
+
+    private mutating func publish(_ account: Account, key: UUID) throws {
+        try account.validateForSync()
+        writes[key] = .saved(account.identified(by: key))
+        receipts[key] = try CredentialReceipt(account)
+    }
+
+    private func validateResult() throws {
+        guard accounts.count <= 256, Set(accounts.map(\.id)).count == accounts.count else {
+            throw CredentialSyncError.invalid
+        }
+
+        for (index, account) in accounts.enumerated() where !account.isMock {
+            guard !accounts.prefix(index).contains(where: {
+                Account.labelsConflict(account.label, $0.label) || !account.pointsAtDifferentBackend(than: $0)
+            }) else { throw CredentialSyncError.conflict }
+        }
+    }
+}

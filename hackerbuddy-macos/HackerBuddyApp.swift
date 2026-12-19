@@ -44,9 +44,14 @@ struct HackerBuddyApp: App {
         // routes its client to the bundled fixtures, so the app shows populated views
         // without a real token (#10). The mock is chosen per-account, not process-wide.
         let isDemo = Self.isDemo
+        let environment = ProcessInfo.processInfo.environment
+        let testing = environment["XCTestConfigurationFilePath"] != nil || environment["XCTestBundlePath"] != nil
+            || environment["XCTestSessionIdentifier"] != nil || NSClassFromString("XCTestCase") != nil
+        let credentials = isDemo || testing ? nil : CredentialSync.shared
         let store = isDemo
             ? AccountStore.hackerBuddy(isTesting: true, seed: [.demo])
-            : AccountStore.hackerBuddy()
+            : AccountStore.hackerBuddy(isTesting: testing, sync: credentials)
+        credentials?.start(store)
         _accountStore = State(initialValue: store)
         // Hand the single live store to the Focus-filter intent (#96), which runs in-process
         // and must drive the same selection the UI observes rather than a detached copy.

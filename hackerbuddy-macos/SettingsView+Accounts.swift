@@ -43,11 +43,7 @@ struct AccountsSettingsView: View {
             Button("Remove", role: .destructive) { removePendingAccount() }
             Button("Cancel", role: .cancel) { accountPendingRemoval = nil }
         } message: {
-            Text(
-                "Remove \(accountPendingRemoval?.label ?? "this account") from HackerBuddy? " +
-                    "Its saved credentials, recent activity, and other local account data will be deleted. " +
-                    "This does not delete data from HackerRank."
-            )
+            Text(removalMessage)
         }
         .alert("Discard Unsaved Changes?", isPresented: discardAlertPresented) {
             Button("Discard Changes", role: .destructive) { performPendingEditorTransition() }
@@ -324,4 +320,14 @@ struct AccountsSettingsView: View {
         .environment(AccountStore.hackerBuddy(isTesting: true))
         .environment(AccountHealthMonitor())
         .frame(width: 520, height: 380)
+}
+
+private extension AccountsSettingsView {
+    var removalMessage: String {
+        let shared = CredentialSync.shared.enabled && accountPendingRemoval?.isMock == false
+        return "Remove \(accountPendingRemoval?.label ?? "this account") from HackerBuddy? " +
+            "Its credentials, recent activity, and other local account data will be deleted. " +
+            (shared ? "This also removes the account from other Macs using account sync. " : "") +
+            "This does not delete data from HackerRank."
+    }
 }

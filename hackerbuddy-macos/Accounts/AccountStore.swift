@@ -137,7 +137,11 @@ extension AccountStore {
     ///   - isTesting: when true the store seeds from `seed` and skips all persistence, so
     ///     UI tests and demo mode never touch the real login Keychain.
     ///   - seed: the accounts to seed when `isTesting` is true (e.g. a demo account).
-    static func hackerBuddy(isTesting: Bool = false, seed: [Account] = []) -> AccountStore {
+    static func hackerBuddy(
+        isTesting: Bool = false,
+        seed: [Account] = [],
+        sync: CredentialSync? = nil
+    ) -> AccountStore {
         let logger = Logger(subsystem: "com.adamdangoor.hackerbuddy", category: "accounts")
         let keychain = KeychainStore(service: "com.adamdangoor.hackerbuddy", logger: logger)
         var config = Config(
@@ -150,7 +154,7 @@ extension AccountStore {
             inMemoryAccounts: isTesting ? seed : nil
         )
         // Removal and a change of backend both invalidate the old account's data.
-        config.onRemoved = { account in
+        config.onRekeyed = { account in
             RecentActivityStore.shared.clear(account: account.id)
             LivenessSettings.clearSeen(accountID: account.id)
             SavedSearchStore.clear(accountID: account.id)
@@ -161,9 +165,16 @@ extension AccountStore {
                 await HackerBuddySpotlightIndex.remove(accountID: account.id)
             }
         }
-        config.onRekeyed = config.onRemoved
+        let invalidate = config.onRekeyed
+        config.onRemoved = { account in
+            invalidate(account)
+            sync?.removed(account)
+        }
         config.onPersistenceResult = { succeeded in
             AccountDataRecovery.shared.persistenceCompleted(succeeded, keychain: keychain)
+            if succeeded {
+                sync?.sync()
+            }
         }
         return AccountStore(config: config)
     }
