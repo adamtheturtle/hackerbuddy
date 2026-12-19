@@ -96,7 +96,8 @@ struct TestDetailView: View {
     }
 
     private var hasAdditionalProperties: Bool {
-        displayedTest.uniqueID?.isEmpty == false || displayedTest.shuffleQuestions != nil
+        !displayedTest.presentationTypes.isEmpty || displayedTest.uniqueID?.isEmpty == false
+            || displayedTest.shuffleQuestions != nil || displayedTest.enableProctoring == false
             || displayedTest.starred != nil || displayedTest.locked != nil || displayedTest.draft != nil
             || detail?.mcqCorrectScore != nil || detail?.mcqIncorrectScore != nil
     }
@@ -111,25 +112,21 @@ struct TestDetailView: View {
                     editRequest: titleEditRequest
                 )
 
-                Section("Properties") {
-                    OptionalRow("Duration", displayedTest.duration.map { "\($0) min" })
-                    OptionalRow("Cutoff score", displayedTest.cutoffScore.map(String.init))
-                    OptionalRow("Questions", displayedTest.questions.map { "\($0.count)" })
+                if displayedTest.duration != nil || displayedTest.questions != nil || displayedTest.cutoffScore != nil {
+                    TestOverview(test: displayedTest)
+                }
+
+                Section {
                     OptionalRow("Library", DisplayFormat.list(displayedTest.libraryFilterValues))
                     OptionalRow("Role", DisplayFormat.list(displayedTest.roleFilterValues))
                     OptionalRow("Skills", DisplayFormat.list(displayedTest.skillFilterValues))
-                    OptionalRow("Type", DisplayFormat.list(displayedTest.presentationTypes))
                     OptionalRow("Languages", DisplayFormat.languages(displayedTest.languages))
-                    OptionalRow(
-                        "Proctoring",
-                        DisplayFormat.boolean(
-                            displayedTest.enableProctoring,
-                            trueLabel: "Enabled",
-                            falseLabel: "Disabled"
-                        )
-                    )
                     if hasAdditionalProperties {
                         DisclosureGroup("More properties") {
+                            OptionalRow("Type", DisplayFormat.list(displayedTest.presentationTypes))
+                            if displayedTest.enableProctoring == false {
+                                OptionalRow("Proctoring", "Disabled")
+                            }
                             OptionalRow("Unique ID", displayedTest.uniqueID)
                             OptionalRow("Shuffle questions", DisplayFormat.boolean(displayedTest.shuffleQuestions))
                             OptionalRow("Starred", DisplayFormat.boolean(displayedTest.starred))

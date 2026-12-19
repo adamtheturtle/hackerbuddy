@@ -160,7 +160,7 @@ extension View {
     }
 
     func listRowMetadataStyle() -> some View {
-        font(.caption.weight(.medium))
+        font(.callout.weight(.medium))
             .foregroundStyle(.primary)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -226,7 +226,7 @@ struct RowDateLabel: View {
             if let date {
                 let labels = RelativeDateLabel.labels(for: date)
                 Text(labels.relative)
-                    .font(.caption.weight(.medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .help(labels.tooltip)
@@ -332,6 +332,7 @@ struct OptionalRow: View {
         if let value, !value.isEmpty {
             LabeledContent(label) {
                 Text(value)
+                    .foregroundStyle(.primary)
                     .multilineTextAlignment(.trailing)
                     .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
