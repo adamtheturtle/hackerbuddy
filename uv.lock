@@ -7,7 +7,10 @@ resolution-markers = [
 ]
 
 [manifest.dependency-groups]
-dev = [{ name = "no-tuple-returns", specifier = "==2026.12.16" }]
+dev = [
+    { name = "no-tuple-returns", specifier = "==2026.12.16" },
+    { name = "patch-linter", specifier = "==1.0.0" },
+]
 
 [[package]]
 name = "ast-serialize"
@@ -207,6 +210,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/41/8c/9cfa5f039307b2d8e6b3ff16ec060fc397dfdda295bb039c20a62515a1dd/no_tuple_returns-2026.12.16.tar.gz", hash = "sha256:a3ab315a2b667d7443b74001068fa7b6fec1fcb3f47e10e47fe2d73d01ec69af", size = 10788, upload-time = "2026-12-16T19:05:37.816Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/47/a7/acc594758c3e7a1489d61436aa8151dfb57a641f01f13472d5be83c044d5/no_tuple_returns-2026.12.16-py3-none-any.whl", hash = "sha256:ce4ea1bc89c26ed9f164302d2c0d020bef428ed580760645803e9fd745372afd", size = 11685, upload-time = "2026-12-16T19:05:36.891Z" },
+]
+
+[[package]]
+name = "patch-linter"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c8/ba/5d859329b61a7a351f2a3e001d90355fa46fca2d16465935d55fa175e032/patch_linter-1.0.0.tar.gz", hash = "sha256:0e415e518e2c412a8a6a7c60e00144c542d53a91a9ab2e0c823b8d9a9593319e", size = 11755, upload-time = "2026-10-07T08:27:53.459Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9d/f7/c574f43f0daf4e47ca1da3fe3d89f3f84a4d5b9c55f03657b35799665550/patch_linter-1.0.0-py3-none-any.whl", hash = "sha256:7a489213213ef03e4313195e588d4166873a8bbe8e0d3709c3e84d7f2d59fdfe", size = 8867, upload-time = "2026-10-07T08:27:51.988Z" },
 ]
 
 [[package]]
