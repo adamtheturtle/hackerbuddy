@@ -337,6 +337,9 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
 
     private var listChangeObservers: some View {
         listPersistenceObservers
+            // Editing a search with no selection changes the reset command's enabled
+            // state without changing selectedItems.
+            .onChange(of: hasActiveFilters) { registerListCommands() }
             .onChange(of: clientFilterToken) {
                 reconcileSelectionWithVisibleItems()
             }
