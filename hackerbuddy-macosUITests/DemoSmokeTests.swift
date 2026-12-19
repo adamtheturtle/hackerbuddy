@@ -69,10 +69,21 @@ final class DemoSmokeTests: XCTestCase {
                 restored.lifetime = .keepAlways
                 add(restored)
                 if !app.staticTexts["Backend Engineer Screen"].firstMatch.waitForExistence(timeout: 5) {
+                    app.typeKey("K", modifierFlags: [.command,.shift])
+                    Thread.sleep(forTimeInterval: 2)
+                    let afterUpper = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+                    afterUpper.name = "AfterUpper"
+                    afterUpper.lifetime = .keepAlways
+                    add(afterUpper)
                     app.menuBars.menuBarItems["View"].click()
-                    for line in app.debugDescription.split(separator: "
-") where line.contains("Reset") {print("AXPAGE", line)}
-                    app.typeKey(.escape, modifierFlags: [])
+                    for line in app.debugDescription.split(separator: "\n") where line.contains("Reset") {print("AXPAGE", line)}
+                    let reset = app.menuItems["Reset Filters"].firstMatch
+                    if reset.exists && reset.isEnabled { reset.click() } else { app.typeKey(.escape, modifierFlags: []) }
+                    Thread.sleep(forTimeInterval: 1)
+                    let menuShot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+                    menuShot.name = "AfterMenu"
+                    menuShot.lifetime = .keepAlways
+                    add(menuShot)
                     XCTFail("Keyboard reset did not restore rows")
                 }
                 Thread.sleep(forTimeInterval: 1)
