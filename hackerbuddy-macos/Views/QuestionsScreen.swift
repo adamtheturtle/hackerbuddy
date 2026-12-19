@@ -36,7 +36,7 @@ struct QuestionsScreen: View {
                     query: requestQuery,
                     cursor: cursor
                 ) },
-                searchableText: { "\($0.name) \($0.type) \($0.tags?.joined(separator: " ") ?? "")" },
+                searchableText: { "\($0.id) \($0.name) \($0.type) \($0.tags?.joined(separator: " ") ?? "")" },
                 sortOptions: [
                     SortOption("Name", systemImage: "textformat", kind: .text) {
                         $0.name.localizedStandardCompare($1.name) == .orderedAscending
@@ -160,7 +160,10 @@ struct QuestionsScreen: View {
             title: "Questions",
             emptyMessage: "No questions",
             loadPage: loadMergedQuestions,
-            searchableText: { "\($0.item.name) \($0.item.type) \($0.account.label)" },
+            searchableText: {
+                "\($0.item.id) \($0.item.name) \($0.item.type) \($0.item.tags?.joined(separator: " ") ?? "")"
+                    + " \($0.account.label)"
+            },
             sortOptions: [
                 SortOption("Name", systemImage: "textformat", kind: .text) {
                     $0.item.name.localizedStandardCompare($1.item.name) == .orderedAscending

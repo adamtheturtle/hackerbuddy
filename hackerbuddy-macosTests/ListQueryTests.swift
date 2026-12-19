@@ -18,6 +18,12 @@ struct ListQueryTests {
         #expect(result.map(\.name) == ["Backend Screen", "Frontend"])
     }
 
+    @Test func `search accepts unaccented queries and pasted whitespace`() {
+        let rows = [Row(name: "Résumé"), Row(name: "Interview")]
+        let result = ListQuery.filtered(rows, query: " resume ", searchableText: \.name, date: nil, dateRange: nil)
+        #expect(result.map(\.name) == ["Résumé"])
+    }
+
     @Test func `an empty query keeps everything`() {
         let rows = [Row(name: "a"), Row(name: "b")]
         #expect(ListQuery.filtered(rows, query: "  ", searchableText: \.name, date: nil, dateRange: nil).count == 2)

@@ -263,6 +263,7 @@ struct AppCommands: Commands {
     /// flips it is hidden from the default toolbar.
     @AppStorage(ListLayout.detailPaneHiddenKey) private var detailPaneHidden = false
     @Environment(\.openWindow) private var openWindow
+    @FocusedValue(\.focusListSearch) private var focusListSearch
     @FocusedValue(\.accountActivityRefresh) private var activityRefresh
     let palette: PaletteModel
     let openLink: OpenLinkModel
@@ -294,6 +295,12 @@ struct AppCommands: Commands {
             CommandActionButton(action: commandContext.exportCSV, fallbackTitle: "Export CSV…")
             CommandActionButton(action: commandContext.exportSelectedCSV, fallbackTitle: "Export Selected CSV…")
             CommandActionButton(action: commandContext.exportMarkdown, fallbackTitle: "Export as Markdown…")
+        }
+
+        CommandGroup(after: .textEditing) {
+            Button("Find") { focusListSearch?.wrappedValue = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(focusListSearch == nil)
         }
 
         CommandGroup(replacing: .printItem) {
@@ -348,4 +355,8 @@ struct AppCommands: Commands {
                 .keyboardShortcut("k", modifiers: .command)
         }
     }
+}
+
+extension FocusedValues {
+    @Entry var focusListSearch: FocusState<Bool>.Binding?
 }
