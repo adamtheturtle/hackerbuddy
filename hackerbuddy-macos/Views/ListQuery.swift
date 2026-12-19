@@ -23,7 +23,7 @@ enum ListQuery {
         var result = items
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
-            result = result.filter { searchableText($0).localizedCaseInsensitiveContains(trimmed) }
+            result = result.filter { searchableText($0).localizedStandardContains(trimmed) }
         }
 
         if let date {
