@@ -95,6 +95,12 @@ struct TestDetailView: View {
         }
     }
 
+    private var hasAdditionalProperties: Bool {
+        displayedTest.uniqueID?.isEmpty == false || displayedTest.shuffleQuestions != nil
+            || displayedTest.starred != nil || displayedTest.locked != nil || displayedTest.draft != nil
+            || detail?.mcqCorrectScore != nil || detail?.mcqIncorrectScore != nil
+    }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             Form {
@@ -106,9 +112,6 @@ struct TestDetailView: View {
                 )
 
                 Section("Properties") {
-                    OptionalRow("State", DisplayFormat.enumLabel(displayedTest.state))
-                    OptionalRow("Window", displayedTest.windowStatus(now: context.date)?.label)
-                    OptionalRow("Unique ID", displayedTest.uniqueID)
                     OptionalRow("Duration", displayedTest.duration.map { "\($0) min" })
                     OptionalRow("Cutoff score", displayedTest.cutoffScore.map(String.init))
                     OptionalRow("Questions", displayedTest.questions.map { "\($0.count)" })
@@ -125,12 +128,17 @@ struct TestDetailView: View {
                             falseLabel: "Disabled"
                         )
                     )
-                    OptionalRow("Shuffle questions", DisplayFormat.boolean(displayedTest.shuffleQuestions))
-                    OptionalRow("Starred", DisplayFormat.boolean(displayedTest.starred))
-                    OptionalRow("Locked", DisplayFormat.boolean(displayedTest.locked))
-                    OptionalRow("Draft", DisplayFormat.boolean(displayedTest.draft))
-                    OptionalRow("MCQ correct score", detail?.mcqCorrectScore.map { $0.formatted() })
-                    OptionalRow("MCQ incorrect score", detail?.mcqIncorrectScore.map { $0.formatted() })
+                    if hasAdditionalProperties {
+                        DisclosureGroup("More properties") {
+                            OptionalRow("Unique ID", displayedTest.uniqueID)
+                            OptionalRow("Shuffle questions", DisplayFormat.boolean(displayedTest.shuffleQuestions))
+                            OptionalRow("Starred", DisplayFormat.boolean(displayedTest.starred))
+                            OptionalRow("Locked", DisplayFormat.boolean(displayedTest.locked))
+                            OptionalRow("Draft", DisplayFormat.boolean(displayedTest.draft))
+                            OptionalRow("MCQ correct score", detail?.mcqCorrectScore.map { $0.formatted() })
+                            OptionalRow("MCQ incorrect score", detail?.mcqIncorrectScore.map { $0.formatted() })
+                        }
+                    }
                 }
 
                 if let detailLoadError {

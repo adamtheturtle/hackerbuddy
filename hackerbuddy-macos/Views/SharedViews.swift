@@ -153,7 +153,7 @@ extension View {
     }
 
     func listRowTitleStyle(fullText: String) -> some View {
-        font(.callout.weight(.medium))
+        font(.callout.weight(.semibold))
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
             .truncationMode(.tail).help(fullText).accessibilityLabel(fullText)
@@ -243,7 +243,7 @@ struct RowDateLabel: View {
 struct CompactStateView: View {
     let title: String
     let systemImage: String
-    let message: String
+    var message: String?
     var isLoading = false
     var actionTitle: String?
     var actionSystemImage: String?
@@ -258,11 +258,13 @@ struct CompactStateView: View {
                 .accessibilityHidden(true)
             VStack(spacing: 4) {
                 Text(title).font(.headline)
-                Text(message)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let message {
+                    Text(message)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             if isLoading {
                 ProgressView().controlSize(.small)

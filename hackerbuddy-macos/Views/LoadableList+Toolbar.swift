@@ -97,7 +97,7 @@ extension LoadableList {
                     let title = count == 0 ? "Export Selected…" : "Export Selected (\(count))…"
                     Label(title, systemImage: "tablecells.badge.ellipsis")
                 }
-                .help("Export the selected \(title) as CSV (#44)")
+                .help("Export the selected \(title) as CSV")
             }
             // Only meaningful with a selection; stays in Customize but hides from the bar until then.
             .hidden(selectedItems.isEmpty)
@@ -112,6 +112,7 @@ extension LoadableList {
             } label: {
                 Label("Refresh", systemImage: "arrow.clockwise")
             }
+            .help("Refresh \(title) (⌘R)")
             .disabled(isLoading)
         }
         .defaultCustomization(.hidden)
