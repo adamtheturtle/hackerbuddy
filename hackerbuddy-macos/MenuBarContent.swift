@@ -103,9 +103,7 @@ struct MenuBarContent: View {
         if store.accounts.isEmpty {
             // Empty state: make it obvious there is nothing to act on and how to fix it.
             Text("No account configured")
-            SettingsLink {
-                Text("Add Account…")
-            }
+            AccountSettingsButton(title: "Add Account…")
         } else if store.accounts.count == 1 {
             // A single account: a plain, non-interactive label is enough.
             Text("Account: \(store.currentAccount?.label ?? store.accounts[0].label)")
