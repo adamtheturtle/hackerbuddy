@@ -7,7 +7,7 @@ import BuddyAppKit
 import SwiftUI
 
 /// The Accounts settings pane: a Mail-style master-detail (#71). A sidebar lists the
-/// configured accounts with labeled account controls at its foot, and the selected
+/// configured accounts below the Add and Remove controls, and the selected
 /// account's editor is shown inline in the detail pane rather than in a modal sheet.
 struct AccountsSettingsView: View {
     @Environment(AccountStore.self) private var store
@@ -29,9 +29,9 @@ struct AccountsSettingsView: View {
     var body: some View {
         HSplitView {
             VStack(spacing: 0) {
-                sidebar
-                Divider()
                 addRemoveControl
+                Divider()
+                sidebar
             }
             .frame(minWidth: 200, idealWidth: 220, maxWidth: 260)
             detail
