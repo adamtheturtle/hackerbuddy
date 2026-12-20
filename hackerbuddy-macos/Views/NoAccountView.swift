@@ -6,9 +6,7 @@
 import BuddyAppKit
 import SwiftUI
 
-/// Shown when a section needs an account but none is configured. On first run (no accounts
-/// at all) it's a small onboarding surface explaining what HackerBuddy needs, with a one-click
-/// demo so the app can be explored before connecting a real token.
+/// Guides new users to account setup and existing users to account selection.
 struct NoAccountView: View {
     @Environment(AccountStore.self) private var store
     @State private var recovery = AccountDataRecovery.shared
@@ -34,14 +32,10 @@ struct NoAccountView: View {
         } else if store.accounts.isEmpty {
             ContentUnavailableView {
                 Label("Welcome to HackerBuddy", systemImage: "doc.text.magnifyingglass")
-            } description: {
-                Text("Connect with a HackerRank for Work token or explore the demo.")
             } actions: {
                 AccountSettingsButton(title: "Add Account…")
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-
-                Button("Add Demo Account") { store.add(.demo) }
 
                 GetTokenLink()
             }

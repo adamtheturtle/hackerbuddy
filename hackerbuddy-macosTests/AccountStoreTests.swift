@@ -169,6 +169,13 @@ struct AccountStoreTests {
 
     // MARK: - Demo / mock accounts
 
+    @Test func `only explicit demo tokens select mock accounts`() {
+        #expect(Account.DemoMagicKey(typedToken: " demo ") == .mockData)
+        #expect(Account.DemoMagicKey(typedToken: "BADDEMO") == .badKey)
+        #expect(Account.DemoMagicKey(typedToken: "demo-example") == nil)
+        #expect(Account.DemoMagicKey(typedToken: "") == nil)
+    }
+
     @Test func `a normal account is not a mock and the demo accounts are`() {
         #expect(!Account(label: "Work", token: "t").isMock)
         #expect(Account.demo.isMock)
