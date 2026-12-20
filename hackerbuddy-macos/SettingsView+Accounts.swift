@@ -28,8 +28,12 @@ struct AccountsSettingsView: View {
 
     var body: some View {
         HSplitView {
-            sidebar
-                .frame(minWidth: 200, idealWidth: 220, maxWidth: 260)
+            VStack(spacing: 0) {
+                sidebar
+                Divider()
+                addRemoveControl
+            }
+            .frame(minWidth: 200, idealWidth: 220, maxWidth: 260)
             detail
                 .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -85,9 +89,6 @@ struct AccountsSettingsView: View {
                     ContentUnavailableView("No Accounts", systemImage: "person.crop.circle.badge.plus")
                 }
             }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            addRemoveControl
         }
     }
 
