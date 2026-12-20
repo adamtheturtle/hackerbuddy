@@ -28,6 +28,32 @@ final class DemoSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testRemovingDemoAccountRequiresConfirmation() {
+        continueAfterFailure = false
+        let app = launchDemo()
+        XCTAssertTrue(app.staticTexts["Backend Engineer Screen"].firstMatch.waitForExistence(timeout: 15))
+        app.typeKey(",", modifierFlags: .command)
+        let accounts = app.toolbars.descendants(matching: .any)["Accounts"].firstMatch
+        XCTAssertTrue(accounts.waitForExistence(timeout: 10))
+        accounts.click()
+
+        let remove = app.buttons["Remove account"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        remove.click()
+        let confirm = app.sheets.buttons["Remove"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        app.sheets.buttons["Cancel"].firstMatch.click()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(remove.isEnabled)
+
+        remove.click()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.click()
+        XCTAssertTrue(app.staticTexts["No Accounts"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(remove.isEnabled)
+    }
+
+    @MainActor
     func testCaptureLightMarketingScreenshots() {
         captureScreenshots(appearance: "Light")
     }
