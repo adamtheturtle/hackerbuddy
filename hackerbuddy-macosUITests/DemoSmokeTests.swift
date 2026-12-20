@@ -13,7 +13,16 @@ final class DemoSmokeTests: XCTestCase {
         let app = launchDemo()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
 
-        for section in sections {
+        navigate(to: "Tests", in: app)
+        XCTAssertTrue(app.staticTexts["Backend Engineer Screen"].firstMatch.waitForExistence(timeout: 15))
+        let goMenu = app.menuBars.menuBarItems["Go"]
+        goMenu.click()
+        let reload = goMenu.menuItems["Reload Tests"]
+        XCTAssertTrue(reload.waitForExistence(timeout: 5))
+        XCTAssertTrue(reload.isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+
+        for section in sections where section != "Tests" {
             navigate(to: section, in: app)
         }
     }
