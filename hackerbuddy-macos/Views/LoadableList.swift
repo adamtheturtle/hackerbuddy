@@ -337,6 +337,8 @@ struct LoadableList<Item: Identifiable & Hashable & Sendable & Codable, Row: Vie
 
     private var listChangeObservers: some View {
         listPersistenceObservers
+            // The Go menu can otherwise keep the disabled state from the initial load.
+            .onChange(of: isLoading) { registerListCommands() }
             // Editing a search with no selection changes the reset command's enabled
             // state without changing selectedItems.
             .onChange(of: hasActiveFilters) { registerListCommands() }
