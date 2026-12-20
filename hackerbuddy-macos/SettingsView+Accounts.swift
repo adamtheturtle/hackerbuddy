@@ -7,7 +7,7 @@ import BuddyAppKit
 import SwiftUI
 
 /// The Accounts settings pane: a Mail-style master-detail (#71). A sidebar lists the
-/// configured accounts with a segmented add/remove control at its foot, and the selected
+/// configured accounts with labeled account controls at its foot, and the selected
 /// account's editor is shown inline in the detail pane rather than in a modal sheet.
 struct AccountsSettingsView: View {
     @Environment(AccountStore.self) private var store
@@ -103,33 +103,25 @@ struct AccountsSettingsView: View {
         )
     }
 
-    /// PadBuddy's segmented +/− control at the sidebar foot.
     private var addRemoveControl: some View {
-        HStack(spacing: 0) {
-            Button {
+        HStack(spacing: 12) {
+            Button("Add", systemImage: "plus") {
                 requestEditorTransition(.add)
-            } label: {
-                Image(systemName: "plus")
-                    .frame(width: 24, height: 20)
             }
             .help("Add an account")
             .accessibilityLabel("Add account")
             .disabled(recovery.issue?.replacementAllowed == false)
 
-            Divider().frame(height: 16)
+            Spacer(minLength: 0)
 
-            Button {
+            Button("Remove…", systemImage: "trash", role: .destructive) {
                 confirmRemoveSelected()
-            } label: {
-                Image(systemName: "minus")
-                    .frame(width: 24, height: 20)
             }
             .help("Remove the selected account")
             .accessibilityLabel("Remove account")
             .disabled(selectedAccount == nil)
-
-            Spacer()
         }
+        .labelStyle(.titleAndIcon)
         .buttonStyle(.borderless)
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
