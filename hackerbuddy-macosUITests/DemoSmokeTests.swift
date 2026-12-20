@@ -40,9 +40,9 @@ final class DemoSmokeTests: XCTestCase {
         let remove = app.buttons["Remove account"].firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 10))
         remove.click()
-        let confirm = app.buttons["Remove"].firstMatch
+        let confirm = app.sheets.buttons["Remove"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        app.buttons["Cancel"].firstMatch.click()
+        app.sheets.buttons["Cancel"].firstMatch.click()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
         XCTAssertTrue(remove.isEnabled)
 
