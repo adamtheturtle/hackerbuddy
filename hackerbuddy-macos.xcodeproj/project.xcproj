@@ -107,13 +107,13 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/HackerRankKit",
       "version": {
-        "version": "0.12.1",
+        "revision": "fe22dfdf7eee392f693574a7ea76ace56beda6fb",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/HackerRankMCP",
       "version": {
-        "version": "0.6.0",
+        "revision": "452bc5a5ae6002798c12be9d8d2a080e65e36c89",
       },
     },
   ],

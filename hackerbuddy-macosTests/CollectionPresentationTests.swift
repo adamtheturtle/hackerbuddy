@@ -10,6 +10,19 @@ import Testing
 
 @MainActor
 struct CollectionPresentationTests {
+    @Test func `workspace archive links remain available while the combined ZIP is pending`() async throws {
+        let path = ["interview_id": "iv1"]
+        let model = try NativeFeatureFormModel(operationID: "api_get_interview_artifacts", path: path)
+        #expect(await model.submit(client: .mock(), scimToken: nil))
+        let data = try JSONEncoder().encode(model.result)
+        let response = try JSONDecoder().decode(InterviewArtifacts.self, from: data)
+        let question = try #require(response.questions.first)
+        #expect(question.aiSessionArchives == ["https://example.com/first.zip", "https://example.com/second.zip"])
+        #expect(question.artifacts["ai_sessions_url"]?.state == "unavailable")
+        #expect(NativeRecordPresentation.label("ai_session_archives", style: .general) == "AI Archives (Oldest First)")
+        #expect(NativeRecordPresentation.label("ai_sessions_url", style: .general) == "AI Session ZIP")
+    }
+
     @Test func `audit change labels do not change interview scheduling labels`() {
         #expect(NativeRecordPresentation.label("from", style: .audit) == "Before")
         #expect(NativeRecordPresentation.label("to", style: .audit) == "After")
