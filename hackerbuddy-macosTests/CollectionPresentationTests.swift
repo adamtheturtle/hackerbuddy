@@ -6,6 +6,7 @@
 import Foundation
 @testable import hackerbuddy_macos
 import HackerRankKit
+import HackerRankKitMock
 import Testing
 
 @MainActor
