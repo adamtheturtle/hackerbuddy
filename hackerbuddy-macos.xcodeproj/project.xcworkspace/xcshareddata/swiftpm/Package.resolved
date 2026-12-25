@@ -42,7 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/HackerRankKit",
       "state" : {
-        "revision" : "82f0a2c09b7705c50583bd47ef180a8fa2136a8e"
+        "revision" : "82f0a2c09b7705c50583bd47ef180a8fa2136a8e",
+        "version" : "0.13.0"
       }
     },
     {
@@ -50,7 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/HackerRankMCP",
       "state" : {
-        "revision" : "106ed1dbe5935f390aba22503d78140f65a3c6dc"
+        "revision" : "4719ea221b949727ff83f300fb5f0b2b565d8a95",
+        "version" : "0.7.0"
       }
     },
     {
