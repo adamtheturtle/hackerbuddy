@@ -31,6 +31,7 @@ final class DemoSmokeTests: XCTestCase {
     func testRemovingDemoAccountRequiresConfirmation() {
         continueAfterFailure = false
         let app = launchDemo()
+        navigate(to: "Tests", in: app)
         XCTAssertTrue(app.staticTexts["Backend Engineer Screen"].firstMatch.waitForExistence(timeout: 15))
         app.typeKey(",", modifierFlags: .command)
         let accounts = app.toolbars.descendants(matching: .any)["Accounts"].firstMatch
